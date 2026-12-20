@@ -3,14 +3,29 @@ import { evaluate, isExcluded, parseNumstat } from "./pr-size.ts";
 
 describe("parseNumstat", () => {
   it("追加行、削除行、パスを読む", () => {
-    expect(parseNumstat("3\t1\tsrc/a.ts\n10\t0\tREADME.md\n")).toEqual([
+    expect(parseNumstat("3\t1\tsrc/a.ts\x0010\t0\tREADME.md\x00")).toEqual([
       { path: "src/a.ts", added: 3, deleted: 1 },
       { path: "README.md", added: 10, deleted: 0 },
     ]);
   });
 
+  it("日本語やタブを含むパスをそのまま読む", () => {
+    expect(parseNumstat("1\t0\tsrc/日本語\tメモ.test.ts\x00")).toEqual([
+      { path: "src/日本語\tメモ.test.ts", added: 1, deleted: 0 },
+    ]);
+  });
+
+  it("リネームは新しいパスで、変わった行だけを読む", () => {
+    expect(
+      parseNumstat("0\t0\t\x00src/old.ts\x00src/new.ts\x002\t1\tsrc/b.ts\x00"),
+    ).toEqual([
+      { path: "src/new.ts", added: 0, deleted: 0 },
+      { path: "src/b.ts", added: 2, deleted: 1 },
+    ]);
+  });
+
   it("バイナリファイルは行数 0 として数える", () => {
-    expect(parseNumstat("-\t-\tassets/icon.png")).toEqual([
+    expect(parseNumstat("-\t-\tassets/icon.png\x00")).toEqual([
       { path: "assets/icon.png", added: 0, deleted: 0 },
     ]);
   });
@@ -19,8 +34,12 @@ describe("parseNumstat", () => {
     expect(parseNumstat("")).toEqual([]);
   });
 
-  it("形式が崩れた行はエラーにする", () => {
-    expect(() => parseNumstat("3\t1")).toThrow();
+  it("形式が崩れたレコードはエラーにする", () => {
+    expect(() => parseNumstat("3\t1\x00")).toThrow();
+  });
+
+  it("リネーム先が欠けたレコードはエラーにする", () => {
+    expect(() => parseNumstat("0\t0\t\x00src/old.ts\x00")).toThrow();
   });
 });
 

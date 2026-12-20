@@ -10,7 +10,7 @@ if (base === undefined) {
 
 const numstat = execFileSync(
   "git",
-  ["diff", "--numstat", "--no-renames", `${base}...HEAD`],
+  ["diff", "--numstat", "-z", "-M", `${base}...HEAD`],
   { encoding: "utf8" },
 );
 const result = evaluate(parseNumstat(numstat));
