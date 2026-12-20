@@ -1,0 +1,16 @@
+# gitleaks の既定ルールに、メールアドレスの検出を足す（N-05）
+[extend]
+useDefault = true
+
+[[rules]]
+id = "email-address"
+description = "メールアドレス（個人情報）"
+regex = '''[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'''
+
+[[rules.allowlists]]
+regexTarget = "match"
+regexes = [
+  '''@example\.(com|org|net)$''',
+  '''^noreply@anthropic\.com$''',
+  '''@users\.noreply\.github\.com$''',
+]

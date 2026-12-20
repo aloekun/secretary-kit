@@ -1,3 +1,10 @@
 node_modules/
 dist/
 coverage/
+
+# 個人情報と秘密情報（N-05）。本人の設定、会話の記録、予定は local/ に置く
+local/
+.env
+.env.*
+!.env.example
+*.local.*
