@@ -1,23 +1,27 @@
 import { describe, expect, it } from "vitest";
 import { evaluate, isExcluded, parseNumstat } from "./pr-size.ts";
 
+// `git diff --numstat -z` の出力を組み立てる。各欄の後ろに NUL（\0）を付けてつなぐ。
+// リネームは "追加\t削除\t"、元のパス、新しいパスの 3 欄になる
+const z = (...fields: string[]) => fields.map((field) => `${field}\0`).join("");
+
 describe("parseNumstat", () => {
   it("追加行、削除行、パスを読む", () => {
-    expect(parseNumstat("3\t1\tsrc/a.ts\x0010\t0\tREADME.md\x00")).toEqual([
+    expect(parseNumstat(z("3\t1\tsrc/a.ts", "10\t0\tREADME.md"))).toEqual([
       { path: "src/a.ts", added: 3, deleted: 1 },
       { path: "README.md", added: 10, deleted: 0 },
     ]);
   });
 
   it("日本語やタブを含むパスをそのまま読む", () => {
-    expect(parseNumstat("1\t0\tsrc/日本語\tメモ.test.ts\x00")).toEqual([
+    expect(parseNumstat(z("1\t0\tsrc/日本語\tメモ.test.ts"))).toEqual([
       { path: "src/日本語\tメモ.test.ts", added: 1, deleted: 0 },
     ]);
   });
 
   it("リネームは新しいパスで、変わった行だけを読む", () => {
     expect(
-      parseNumstat("0\t0\t\x00src/old.ts\x00src/new.ts\x002\t1\tsrc/b.ts\x00"),
+      parseNumstat(z("0\t0\t", "src/old.ts", "src/new.ts", "2\t1\tsrc/b.ts")),
     ).toEqual([
       { path: "src/new.ts", added: 0, deleted: 0 },
       { path: "src/b.ts", added: 2, deleted: 1 },
@@ -25,7 +29,7 @@ describe("parseNumstat", () => {
   });
 
   it("バイナリファイルは行数 0 として数える", () => {
-    expect(parseNumstat("-\t-\tassets/icon.png\x00")).toEqual([
+    expect(parseNumstat(z("-\t-\tassets/icon.png"))).toEqual([
       { path: "assets/icon.png", added: 0, deleted: 0 },
     ]);
   });
@@ -35,11 +39,11 @@ describe("parseNumstat", () => {
   });
 
   it("形式が崩れたレコードはエラーにする", () => {
-    expect(() => parseNumstat("3\t1\x00")).toThrow();
+    expect(() => parseNumstat(z("3\t1"))).toThrow();
   });
 
   it("リネーム先が欠けたレコードはエラーにする", () => {
-    expect(() => parseNumstat("0\t0\t\x00src/old.ts\x00")).toThrow();
+    expect(() => parseNumstat(z("0\t0\t", "src/old.ts"))).toThrow();
   });
 });
 
