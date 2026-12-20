@@ -13,4 +13,6 @@ regexes = [
   '''@example\.(com|org|net)$''',
   '''^noreply@anthropic\.com$''',
   '''@users\.noreply\.github\.com$''',
+  '''^git@github\.com$''',
+  '''@\d+x\.(png|jpe?g|webp|svg)$''',
 ]
