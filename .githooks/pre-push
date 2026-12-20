@@ -10,12 +10,14 @@ fi
 zero=0000000000000000000000000000000000000000
 while read -r local_ref local_sha remote_ref remote_sha; do
   [ "$local_sha" = "$zero" ] && continue # ブランチの削除
-  if [ "$remote_sha" = "$zero" ]; then
-    range="origin/main..$local_sha" # 新しいブランチ
+  if [ "$remote_sha" = "$zero" ] || ! git cat-file -e "${remote_sha}^{commit}" 2>/dev/null; then
+    # 新しいブランチか、リモートの先端が手元に無いとき。どのリモートにもないコミットを見る
+    range="$local_sha --not --remotes"
   else
     range="$remote_sha..$local_sha"
   fi
-  gitleaks git --redact --no-banner --log-opts="$range" . || {
+  # --diff-merges=first-parent でマージコミットで入った変更も検査する
+  gitleaks git --redact --no-banner --log-opts="--diff-merges=first-parent $range" . || {
     echo "pre-push: $local_ref に秘密情報か個人情報の疑いがあります。push を中止しました" >&2
     exit 1
   }

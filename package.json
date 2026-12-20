@@ -17,7 +17,7 @@
     "test": "vitest run",
     "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test",
     "prepare": "git config core.hooksPath .githooks",
-    "secret-scan": "gitleaks git --redact --log-opts=origin/main..HEAD ."
+    "secret-scan": "gitleaks git --redact --log-opts=\"--diff-merges=first-parent HEAD --not --remotes\" ."
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

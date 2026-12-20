@@ -8,13 +8,13 @@
 
 ## コマンド
 
-| コマンド                                    | 内容                                                                                    |
-| ------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `pnpm install`                              | 依存を入れる                                                                            |
-| `pnpm check`                                | lint、整形の確認、型チェック、テストをまとめて実行する                                  |
-| `pnpm format`                               | Prettier で整形する                                                                     |
-| `node scripts/check-pr-size.ts origin/main` | PR の大きさを測る                                                                       |
-| `pnpm secret-scan`                          | main にないコミットを gitleaks で検査する。push 前に pre-push hook でも自動で実行される |
+| コマンド                                    | 内容                                                                                             |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `pnpm install`                              | 依存を入れる                                                                                     |
+| `pnpm check`                                | lint、整形の確認、型チェック、テストをまとめて実行する                                           |
+| `pnpm format`                               | Prettier で整形する                                                                              |
+| `node scripts/check-pr-size.ts origin/main` | PR の大きさを測る                                                                                |
+| `pnpm secret-scan`                          | まだ push していないコミットを gitleaks で検査する。push 前に pre-push hook でも自動で実行される |
 
 作業を終える前に `pnpm check` を通す。
 
