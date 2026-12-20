@@ -6,14 +6,15 @@
 
 ## 1. 状況を読む
 
-1. `CLAUDE.md`、`docs/spec.md`、`loop/worklist.json` を読む
-2. `loop/progress.md` の末尾の節と、`git log --oneline -10` を読む
-3. 開いている PR のうち、ブランチ名が `loop/` で始まるものを調べる。これらは前の回までに扱った項目で、マージされるまで main の `loop/worklist.json` には状態が反映されていない。それぞれの PR のブランチにある `loop/worklist.json` の状態と、`loop/progress.md` の末尾の節も読む
+1. main に切り替えて最新にする（`git switch main && git pull`）。以降のブランチは main から切る
+2. `CLAUDE.md`、`docs/spec.md`、`loop/worklist.json` を読む
+3. `loop/progress.md` の末尾の節と、`git log --oneline -10` を読む
+4. 開いている PR のうち、ブランチ名が `loop/` で始まるものを調べる。これらは前の回までに扱った項目で、マージされるまで main の `loop/worklist.json` には状態が反映されていない。それぞれの PR のブランチにある `loop/worklist.json` の状態と、`loop/progress.md` の末尾の節も読む
 
 ## 2. 項目を選ぶ
 
 - `loop/worklist.json` で、上から最初の `todo` の項目を 1 つだけ選ぶ。ただし、開いている `loop/` の PR が扱っている項目は、main で `todo` でも飛ばす
-- 選べる項目が無ければ何もせず、その回を終える
+- 選べる項目が無ければ何もせず、その回を終える。進捗ファイルにも書かず、PR も作らない
 
 ## 3. 仕様に照らす
 
@@ -29,11 +30,11 @@
 
 ## 4. 計画を書く
 
-1. `loop/<項目の ID>` という名前のブランチを切る（例: `loop/W-001`）
+1. main から `loop/<項目の ID>` という名前のブランチを切る（例: `loop/W-001`）
 2. `loop/worklist.json` で、その項目の `status` を `in_progress` にしてコミットし、push する
 3. `loop/plan-template.md` の書式で計画を書き、それを本文にして draft PR を作る
    - 確かめ方は、項目の `verify` を、実行できるテストやコマンドに具体化する。`verify` を減らしたり変えたりしない
-4. `loop/worklist.json` で、その項目の `pr` に draft PR の番号を書いてコミットする
+4. `loop/worklist.json` で、その項目の `pr` に draft PR の番号を書いてコミットし、push する
 5. 計画を書いたら、承認を待たずに同じ回のうちに実装へ進む（実装の手順は後で足す）
 
 ## 5. 止める
