@@ -10,7 +10,7 @@
 
 - PR は小さく保つ（テストと自動生成ファイルを除いて 200 行、10 ファイルまで。CI で検査）
 - main は保護し、PR と CI の成功を必須にする
-- 個人情報と秘密情報はコミットしない（`local/` と `.env` は Git の管理外。CI で gitleaks を実行）
+- 個人情報と秘密情報はコミットしない（`local/` と `.env` は Git の管理外。push 前と CI で gitleaks を実行）
 
 Claude 向けの決まりは [CLAUDE.md](CLAUDE.md) にあります。
 
@@ -18,9 +18,10 @@ Claude 向けの決まりは [CLAUDE.md](CLAUDE.md) にあります。
 
 - Node.js 24 以上
 - pnpm（`corepack enable` で `package.json` の版が使われます）
+- [gitleaks](https://github.com/gitleaks/gitleaks)（push 前の秘密情報の検査に使います。Windows は `winget install Gitleaks.Gitleaks`）
 
 ```sh
-pnpm install
+pnpm install   # pre-push hook も有効になります
 pnpm check
 ```
 
