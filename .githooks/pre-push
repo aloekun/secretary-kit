@@ -1,0 +1,22 @@
+#!/bin/sh
+# push する前に、まだリモートにないコミットを gitleaks で検査する（N-05）
+# `pnpm install` で core.hooksPath がこのディレクトリに設定される
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-push: gitleaks が見つかりません。インストールしてから push してください（README 参照）" >&2
+  exit 1
+fi
+
+zero=0000000000000000000000000000000000000000
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue # ブランチの削除
+  if [ "$remote_sha" = "$zero" ]; then
+    range="origin/main..$local_sha" # 新しいブランチ
+  else
+    range="$remote_sha..$local_sha"
+  fi
+  gitleaks git --redact --no-banner --log-opts="$range" . || {
+    echo "pre-push: $local_ref に秘密情報か個人情報の疑いがあります。push を中止しました" >&2
+    exit 1
+  }
+done
