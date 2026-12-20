@@ -27,6 +27,7 @@
 - `git push --no-verify` などで pre-push hook を飛ばさない。gitleaks が検出したら push せず、検出した内容をコミットから取り除く
 - 依存パッケージを追加する、設計や仕様の解釈を決める、セキュリティや個人情報に関わる変更をするときは、自分で決めずにリポジトリ所有者に確認する
 - Claude のログイン情報やトークンを読み取ったり保存したりするコードを書かない
+- 検査や決まりのファイル（`.github/`、`.githooks/`、`.claude/`、`.gitleaks.toml`、`.gitignore`、PR の大きさの検査、`CLAUDE.md`、`package.json`、lint や型チェックの設定など）を変える PR は、CI の `Protected files` で所有者の承認待ちになる。検査を通すために検査を緩めない
 
 ## 書き方
 
