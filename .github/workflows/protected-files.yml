@@ -1,0 +1,63 @@
+name: Protected files
+
+# 検査や決まりを変える PR は、所有者が Environment の承認をするまで通さない。
+# pull_request_target は main にあるこのファイルで動くので、PR 側で
+# このワークフローを書き換えても効かない。PR のコードは checkout しない
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      protected: ${{ steps.match.outputs.protected }}
+    steps:
+      - id: match
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          pattern='^(\.github/|\.githooks/|\.claude/|scripts/(check-)?pr-size\.ts$|\.gitleaks\.toml$|\.gitignore$|CLAUDE\.md$|REVIEW\.md$|package\.json$|eslint\.config\.js$|tsconfig\.json$|vitest\.config\.ts$|\.prettier)'
+          gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)' > files.txt
+          if grep -E "$pattern" files.txt > matched.txt; then
+            echo "所有者の承認が要るファイル:"
+            cat matched.txt
+            echo "protected=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "protected=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  approval:
+    needs: detect
+    if: needs.detect.outputs.protected == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: protected-change
+    steps:
+      - run: echo "所有者が承認した"
+
+  # ブランチ保護の必須チェックにはこのジョブを指定する
+  protected-files:
+    needs: [detect, approval]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          DETECT: ${{ needs.detect.result }}
+          PROTECTED: ${{ needs.detect.outputs.protected }}
+          APPROVAL: ${{ needs.approval.result }}
+        run: |
+          if [ "$DETECT" != "success" ]; then
+            echo "変更ファイルを調べられなかった"; exit 1
+          fi
+          if [ "$PROTECTED" = "true" ] && [ "$APPROVAL" != "success" ]; then
+            echo "所有者の承認がない"; exit 1
+          fi
+          echo "OK"
