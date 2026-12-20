@@ -28,6 +28,13 @@
 - 依存パッケージを追加する、設計や仕様の解釈を決める、セキュリティや個人情報に関わる変更をするときは、自分で決めずにリポジトリ所有者に確認する
 - Claude のログイン情報やトークンを読み取ったり保存したりするコードを書かない
 
+## 作業リストと進捗
+
+- やることは `loop/worklist.json` に 1 項目ずつある。1 回の作業では `todo` の項目を 1 つだけ扱う
+- 項目の根拠は `docs/spec.md` の要件 ID。`docs/spec.md` と項目の追加や内容の変更は、リポジトリ所有者との対話でだけ行う。自動ループが変えてよいのは項目の `status`、`pr`、`blockedReason` だけ
+- 状態は `todo`（未着手）、`in_progress`（作業中）、`in_review`（PR を出してマージ待ち）、`done`（マージ済み）、`blocked`（止まっている。`blockedReason` に理由を書く）
+- 作業の区切りで `loop/progress.md` の末尾に 1 節を足し、次の回へ申し送る。既存の節は書き換えない
+
 ## 書き方
 
 - TypeScript で書く。tsconfig は strict で、`noUncheckedIndexedAccess` と `exactOptionalPropertyTypes` も有効
