@@ -17,10 +17,10 @@ const input = JSON.parse(readFileSync(0, "utf8")) as {
 // 指紋に入れないディレクトリ。依存の入れ替えは node_modules/.modules.yaml（pnpm が書く）で見る
 const skipped = new Set([".git", "node_modules", "dist", "coverage"]);
 
-/** 作業ツリーの指紋。git を通さず、ファイルのパスと中身をそのままハッシュする。シンボリックリンクはたどらない */
-
 /** 検査 1 つの時間の上限。4 つの合計（520 秒）を hook の期限（600 秒）より短くする */
 const checkTimeoutMs = 130_000;
+
+/** 作業ツリーの指紋。git を通さず、ファイルのパスと中身をそのままハッシュする。シンボリックリンクはたどらない */
 function fingerprint(root: string): string {
   const hash = createHash("sha256");
   const walk = (dir: string): void => {
