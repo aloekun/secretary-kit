@@ -35,6 +35,33 @@ describe("tail", () => {
     expect(tail("1\n2\n3\n", 2)).toBe("2\n3");
     expect(tail("1\r\n2", 5)).toBe("1\n2");
   });
+
+  it("見出しの下の途中で切ったときは、見出しを先頭に残す", () => {
+    const errors = Array.from(
+      { length: 50 },
+      (_, i) => `  ${String(i)}:1  error`,
+    );
+    const output = [
+      "a.ts",
+      "  0:1  error",
+      "",
+      "b.ts",
+      ...errors,
+      "",
+      "✖ 51 problems",
+    ];
+    expect(tail(output.join("\n"), 3, true)).toBe(
+      ["b.ts", "（途中を省略）", "  49:1  error", "", "✖ 51 problems"].join(
+        "\n",
+      ),
+    );
+    // 見出しを残すと言わなければ足さない
+    expect(tail(output.join("\n"), 3)).toBe("  49:1  error\n\n✖ 51 problems");
+    // 残した先頭が見出しのときは足さない
+    expect(tail("a.ts\n  1:1  error\nb.ts\n  2:1  error", 2, true)).toBe(
+      "b.ts\n  2:1  error",
+    );
+  });
 });
 
 describe("block", () => {

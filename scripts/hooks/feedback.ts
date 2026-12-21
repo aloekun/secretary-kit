@@ -63,7 +63,7 @@ export function failureMessage(
       : `編集したファイルで ${names} が通りません。今のうちに直してください。`;
   const sections = failures.map(
     (f) =>
-      `## ${f.check.name}（pnpm ${f.check.script}）\n直し方: ${f.check.fix}\n${tail(f.output, 40)}`,
+      `## ${f.check.name}（pnpm ${f.check.script}）\n直し方: ${f.check.fix}\n${tail(f.output, 40, f.check.name === "lint")}`,
   );
   return [`${lead}${why}`, ...sections, cannotFix].join("\n\n");
 }

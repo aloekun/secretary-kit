@@ -77,12 +77,13 @@ function check(): string | null {
     });
     const output = result.stdout + result.stderr;
     if (result.error) {
+      // 理由は出力の後ろに付ける。前に付けると、長い出力を末尾で切ったときに消える
       const timedOut =
         "code" in result.error && result.error.code === "ETIMEDOUT";
       const why = timedOut
         ? `${String(checkTimeoutMs / 1000)} 秒で終わらなかったため打ち切りました（終わらないテストやループが無いか確かめてください）`
         : `検査を起動できませんでした: ${String(result.error)}`;
-      return [{ check: c, output: `${why}\n${output}` }];
+      return [{ check: c, output: `${output}\n${why}` }];
     }
     return result.status === 0 ? [] : [{ check: c, output }];
   });
