@@ -1,27 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { type Budget, fresh, onToolCall } from "./budget.ts";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { type Entry, readEntries, summarize, verdict } from "./budget.ts";
 
 const min = 60_000;
 const l = { minutes: 60, calls: 3, graceCalls: 2 };
+const call = (t: number): Entry => ({ t, k: "call" });
 
-function calls(n: number, start: Budget = fresh(0)) {
-  let b = start;
-  const kinds: string[] = [];
-  for (let i = 0; i < n; i++) {
-    const r = onToolCall(b, 0, l);
-    b = r.budget;
-    kinds.push(r.verdict.kind);
-  }
-  return { b, kinds };
+function kinds(entries: Entry[]) {
+  return entries.map(
+    (_, i) => verdict(summarize(entries.slice(0, i + 1), 0, l), l).kind,
+  );
 }
 
-describe("onToolCall", () => {
-  it("回数の上限までは許し、超えたら片付けを促し、猶予を使い切ったら拒否する", () => {
-    expect(calls(7).kinds).toEqual([
+describe("summarize と verdict", () => {
+  it("上限までは許し、超えたら猶予の回数だけ片付けを促し、その後は拒否する", () => {
+    const calls = [1, 2, 3, 4, 5, 6].map(call);
+    expect(kinds(calls)).toEqual([
       "allow",
       "allow",
       "allow",
-      "notice",
       "notice",
       "notice",
       "deny",
@@ -29,19 +28,31 @@ describe("onToolCall", () => {
   });
 
   it("作業時間が上限に達したら片付けを促す", () => {
-    expect(onToolCall(fresh(0), 59 * min, l).verdict.kind).toBe("allow");
-    expect(onToolCall(fresh(0), 60 * min, l).verdict.kind).toBe("notice");
+    expect(summarize([call(0), call(59 * min)], 0, l).overAt).toBeNull();
+    expect(summarize([call(0), call(60 * min)], 0, l).overAt).toBe(2);
   });
 
-  it("待ちが明けたら数え直すので、待っていた時間も回数も数えない", () => {
-    const { b } = calls(6);
-    const r = onToolCall({ ...b, waiting: true }, 120 * min, l);
-    expect(r.verdict.kind).toBe("allow");
-    expect(r.budget).toEqual({
-      startedAt: 120 * min,
-      calls: 1,
-      waiting: false,
+  it("形の合わない記録や壊れた行は飛ばす", () => {
+    const file = path.join(
+      mkdtempSync(path.join(tmpdir(), "budget-")),
+      "b.jsonl",
+    );
+    writeFileSync(
+      file,
+      '{}\n{"t":"x","k":"call"}\nnot json\n{"t":1,"k":"call"}\n',
+    );
+    expect(readEntries(file)).toEqual([{ t: 1, k: "call" }]);
+  });
+
+  it("メッセージの送信で数え直す", () => {
+    const entries: Entry[] = [
+      ...[1, 2, 3, 4].map(call),
+      { t: 90 * min, k: "reset" },
+    ];
+    expect(summarize(entries, 90 * min, l)).toMatchObject({
+      calls: 0,
       overAt: null,
     });
+    expect(summarize([...entries, call(90 * min + 1)], 0, l).calls).toBe(1);
   });
 });

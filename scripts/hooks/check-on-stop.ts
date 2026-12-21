@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { type Budget, budgetFile } from "./budget.ts";
+import { budgetFile, limits, readEntries, summarize } from "./budget.ts";
 import { block, tail } from "./checks.ts";
 
 const input = JSON.parse(readFileSync(0, "utf8")) as {
@@ -40,9 +40,11 @@ function fingerprint(root: string): string {
 
 /** 実行の上限に達した後か。達していたら、片付けて終えられるよう止めない */
 function overBudget(): boolean {
-  const file = budgetFile(input.session_id);
-  if (!existsSync(file)) return false;
-  return (JSON.parse(readFileSync(file, "utf8")) as Budget).overAt !== null;
+  const entries = readEntries(budgetFile(input.session_id));
+  if (entries.length === 0) return false;
+  // 最後のツール呼び出しの後に時間の上限を過ぎた場合も、上限に達したとみなす
+  const s = summarize(entries, Date.now());
+  return s.overAt !== null || s.minutes >= limits.minutes;
 }
 
 function check(): string | null {
