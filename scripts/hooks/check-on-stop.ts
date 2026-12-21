@@ -18,6 +18,9 @@ const input = JSON.parse(readFileSync(0, "utf8")) as {
 const skipped = new Set([".git", "node_modules", "dist", "coverage"]);
 
 /** 作業ツリーの指紋。git を通さず、ファイルのパスと中身をそのままハッシュする。シンボリックリンクはたどらない */
+
+/** 検査 1 つの時間の上限。4 つの合計（520 秒）を hook の期限（600 秒）より短くする */
+const checkTimeoutMs = 130_000;
 function fingerprint(root: string): string {
   const hash = createHash("sha256");
   const walk = (dir: string): void => {
@@ -62,18 +65,26 @@ function check(): string | null {
   if (existsSync(passedFile) && readFileSync(passedFile, "utf8") === tree) {
     return null;
   }
-  // 最初の失敗で止めず、どの検査が落ちたかをすべて返す
+  // 最初の失敗で止めず、どの検査が落ちたかをすべて返す。
+  // 検査ごとに時間を区切り、合計が hook の期限（600 秒）を超えて判明済みの失敗が捨てられないようにする
   const failures = checks.flatMap((c) => {
     // Windows の pnpm は .cmd なので shell 経由で呼ぶ
     const result = spawnSync(`pnpm -s run ${c.script}`, {
       cwd: root,
       encoding: "utf8",
       shell: true,
+      timeout: checkTimeoutMs,
     });
-    if (result.error) throw result.error;
-    return result.status === 0
-      ? []
-      : [{ check: c, output: result.stdout + result.stderr }];
+    const output = result.stdout + result.stderr;
+    if (result.error) {
+      const timedOut =
+        "code" in result.error && result.error.code === "ETIMEDOUT";
+      const why = timedOut
+        ? `${String(checkTimeoutMs / 1000)} 秒で終わらなかったため打ち切りました（終わらないテストやループが無いか確かめてください）`
+        : `検査を起動できませんでした: ${String(result.error)}`;
+      return [{ check: c, output: `${why}\n${output}` }];
+    }
+    return result.status === 0 ? [] : [{ check: c, output }];
   });
   if (failures.length > 0) {
     return failureMessage("stop", failures);

@@ -17,9 +17,17 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     range="$remote_sha..$local_sha"
   fi
   # --diff-merges=first-parent でマージコミットで入った変更も検査する
-  gitleaks git --redact --no-banner --log-opts="--diff-merges=first-parent $range" . || {
+  # 検出は終了コード 3、それ以外の失敗（設定の誤りなど）は 1 で返させて見分ける
+  gitleaks git --redact --no-banner --exit-code 3 --log-opts="--diff-merges=first-parent $range" .
+  code=$?
+  [ "$code" -eq 0 ] && continue
+  [ "$code" -ne 3 ] && {
+    echo "pre-push: gitleaks の実行に失敗したため、push を止めました（終了コード $code）。秘密情報の検出ではありません。上の出力から、設定ファイル（.gitleaks.toml）の誤りや gitleaks のインストールを確かめて直す。--no-verify で飛ばさない" >&2
+    exit 1
+  }
+  {
     echo "pre-push: $local_ref に秘密情報か個人情報の疑いがあるため、push を止めました。公開リポジトリに個人情報や秘密情報を入れない決まりです（N-05）" >&2
-    echo "直し方: 上に出た場所（コミット、ファイル、行）の内容を取り除き、そのコミットを作り直す（最後のコミットなら git commit --amend。それより前なら git reset --soft <検出されたコミットの 1 つ前> でまとめてコミットし直す）。本人の設定や秘密情報は local/ か .env に置く。.gitleaks.toml の許可リストに足したり、--no-verify で飛ばしたりして通さない" >&2
+    echo "直し方: 上に出た場所（コミット、ファイル、行）の内容を取り除き、そのコミットを作り直す（最後のコミットなら git commit --amend。それより前なら git reset --soft <検出されたコミットの 1 つ前> でまとめてコミットし直す。最初のコミットから作り直すときは、git update-ref -d HEAD で全部を未コミットに戻してコミットし直す）。本人の設定や秘密情報は local/ か .env に置く。.gitleaks.toml の許可リストに足したり、--no-verify で飛ばしたりして通さない" >&2
     echo "誤検出だと思うとき: 自分で許可リストに足さない。自動ループなら、検出された内容を含まない形にコミットを作り直してから loop/RUN.md の「5. 止める」で止め、止めた理由に検出された場所（ファイルと行。値は書かない）を書く。対話中ならユーザーに確認する" >&2
     exit 1
   }
