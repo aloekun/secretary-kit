@@ -12,6 +12,7 @@ describe("isInProject", () => {
   it("プロジェクトの外、プロジェクトそのもの、node_modules の中は対象にしない", () => {
     expect(isInProject(path.resolve("other", "a.ts"), root)).toBe(false);
     expect(isInProject(root, root)).toBe(false);
+    expect(isInProject(path.join(root, "..cache", "a.ts"), root)).toBe(true);
     expect(
       isInProject(path.join(root, "node_modules", "x", "a.ts"), root),
     ).toBe(false);
@@ -22,6 +23,8 @@ describe("isLintTarget", () => {
   it("TypeScript と JavaScript だけを lint する", () => {
     expect(isLintTarget("a.ts")).toBe(true);
     expect(isLintTarget("a.mjs")).toBe(true);
+    expect(isLintTarget("a.tsx")).toBe(true);
+    expect(isLintTarget("a.cts")).toBe(true);
     expect(isLintTarget("a.md")).toBe(false);
     expect(isLintTarget("a.json")).toBe(false);
   });

@@ -6,7 +6,8 @@ export function isInProject(file: string, projectDir: string): boolean {
   const rel = path.relative(projectDir, file);
   return (
     rel !== "" &&
-    !rel.startsWith("..") &&
+    rel !== ".." &&
+    !rel.startsWith(`..${path.sep}`) &&
     !path.isAbsolute(rel) &&
     !rel.split(path.sep).includes("node_modules")
   );
@@ -14,7 +15,7 @@ export function isInProject(file: string, projectDir: string): boolean {
 
 /** ESLint で検査するファイルか */
 export function isLintTarget(file: string): boolean {
-  return /\.(ts|js|mjs|cjs)$/.test(file);
+  return /\.[cm]?[jt]sx?$/.test(file);
 }
 
 /** 長い出力の末尾だけを、Claude に返す理由に使う */
