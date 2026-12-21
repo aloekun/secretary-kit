@@ -1,4 +1,4 @@
-// Stop の hook。応答を終える前に pnpm check を走らせ、失敗したら終了を止めて直させる（N-07）
+// Stop の hook。応答を終える前に pnpm check と同じ検査を個別に走らせ、失敗したら終了を止めて直させる（N-07）
 // 前回に通ったときから作業ツリーが変わっていなければ、検査を飛ばす。実行の上限に達した後も止めない
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { budgetFile, limits, readEntries, summarize } from "./budget.ts";
 import { block, tail } from "./checks.ts";
+import { checks, failureMessage } from "./feedback.ts";
 
 const input = JSON.parse(readFileSync(0, "utf8")) as {
   cwd?: string;
@@ -61,19 +62,25 @@ function check(): string | null {
   if (existsSync(passedFile) && readFileSync(passedFile, "utf8") === tree) {
     return null;
   }
-  // Windows の pnpm は .cmd なので shell 経由で呼ぶ
-  const result = spawnSync("pnpm check", {
-    cwd: root,
-    encoding: "utf8",
-    shell: true,
+  // 最初の失敗で止めず、どの検査が落ちたかをすべて返す
+  const failures = checks.flatMap((c) => {
+    // Windows の pnpm は .cmd なので shell 経由で呼ぶ
+    const result = spawnSync(`pnpm -s run ${c.script}`, {
+      cwd: root,
+      encoding: "utf8",
+      shell: true,
+    });
+    if (result.error) throw result.error;
+    return result.status === 0
+      ? []
+      : [{ check: c, output: result.stdout + result.stderr }];
   });
-  if (result.error) throw result.error;
-  if (result.status === 0) {
-    // 検査の最中に作業ツリーが変わっていたら、通ったとは記録しない
-    if (fingerprint(root) === tree) writeFileSync(passedFile, tree);
-    return null;
+  if (failures.length > 0) {
+    return failureMessage("stop", failures);
   }
-  return `pnpm check が失敗しました。直してから終えてください。\n${tail(result.stdout + result.stderr)}`;
+  // 検査の最中に作業ツリーが変わっていたら、通ったとは記録しない
+  if (fingerprint(root) === tree) writeFileSync(passedFile, tree);
+  return null;
 }
 
 // Stop の hook が落ちると Claude Code は終了を通すので、落ちたときも止める
@@ -81,6 +88,6 @@ let reason: string | null;
 try {
   reason = check();
 } catch (error) {
-  reason = `検査の hook が失敗しました。原因を直してから終えてください。\n${tail(String(error))}`;
+  reason = `検査の hook そのものが動きませんでした（git が無い、リポジトリの外にいる、など）。検査が通らないと作業を終えられない決まり（N-07）のため止めました。原因を直してから終えてください。直せないときは、自動ループなら loop/RUN.md の「5. 止める」の手順で止め、対話中ならユーザーに伝えてください。\n${tail(String(error))}`;
 }
 if (reason !== null) console.log(block(reason));

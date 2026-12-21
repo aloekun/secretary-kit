@@ -2,7 +2,8 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
-import { block, isInProject, isLintTarget, tail } from "./checks.ts";
+import { block, isInProject, isLintTarget } from "./checks.ts";
+import { checks, failureMessage } from "./feedback.ts";
 
 const input = JSON.parse(readFileSync(0, "utf8")) as {
   tool_input?: { file_path?: unknown };
@@ -33,11 +34,16 @@ if (real !== null && isInProject(real, realpathSync(projectDir))) {
   const lint = isLintTarget(real)
     ? run("eslint/bin/eslint.js", ["--no-warn-ignored", real])
     : { ok: true, output: "" };
-  if (!format.ok || !lint.ok) {
-    console.log(
-      block(
-        `整形か lint でエラーが出ました。直してください。\n${tail(format.output + lint.output)}`,
-      ),
-    );
+  const [lintCheck, formatCheck] = checks;
+  const failures = [
+    ...(format.ok || formatCheck === undefined
+      ? []
+      : [{ check: formatCheck, output: format.output }]),
+    ...(lint.ok || lintCheck === undefined
+      ? []
+      : [{ check: lintCheck, output: lint.output }]),
+  ];
+  if (failures.length > 0) {
+    console.log(block(failureMessage("edit", failures)));
   }
 }
