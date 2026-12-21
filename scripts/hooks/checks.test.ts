@@ -50,13 +50,15 @@ describe("tail", () => {
       "",
       "✖ 51 problems",
     ];
-    expect(tail(output.join("\n"), 3)).toBe(
+    expect(tail(output.join("\n"), 3, true)).toBe(
       ["b.ts", "（途中を省略）", "  49:1  error", "", "✖ 51 problems"].join(
         "\n",
       ),
     );
+    // 見出しを残すと言わなければ足さない
+    expect(tail(output.join("\n"), 3)).toBe("  49:1  error\n\n✖ 51 problems");
     // 残した先頭が見出しのときは足さない
-    expect(tail("a.ts\n  1:1  error\nb.ts\n  2:1  error", 2)).toBe(
+    expect(tail("a.ts\n  1:1  error\nb.ts\n  2:1  error", 2, true)).toBe(
       "b.ts\n  2:1  error",
     );
   });
