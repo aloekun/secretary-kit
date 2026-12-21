@@ -1,13 +1,17 @@
 // Stop の hook。応答を終える前に pnpm check を走らせ、失敗したら終了を止めて直させる（N-07）
-// 前回に通ったときから作業ツリーが変わっていなければ、検査を飛ばす
+// 前回に通ったときから作業ツリーが変わっていなければ、検査を飛ばす。実行の上限に達した後も止めない
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { budgetFile, limits, readEntries, summarize } from "./budget.ts";
 import { block, tail } from "./checks.ts";
 
-const input = JSON.parse(readFileSync(0, "utf8")) as { cwd?: string };
+const input = JSON.parse(readFileSync(0, "utf8")) as {
+  cwd?: string;
+  session_id?: string;
+};
 
 // 指紋に入れないディレクトリ。依存の入れ替えは node_modules/.modules.yaml（pnpm が書く）で見る
 const skipped = new Set([".git", "node_modules", "dist", "coverage"]);
@@ -34,7 +38,17 @@ function fingerprint(root: string): string {
   return hash.digest("hex");
 }
 
+/** 実行の上限に達した後か。達していたら、片付けて終えられるよう止めない */
+function overBudget(): boolean {
+  const entries = readEntries(budgetFile(input.session_id));
+  if (entries.length === 0) return false;
+  // 最後のツール呼び出しの後に時間の上限を過ぎた場合も、上限に達したとみなす
+  const s = summarize(entries, Date.now());
+  return s.overAt !== null || s.minutes >= limits.minutes;
+}
+
 function check(): string | null {
+  if (overBudget()) return null;
   // 作業中のディレクトリ（worktree を含む）のリポジトリを検査する
   const cwd = input.cwd ?? process.env["CLAUDE_PROJECT_DIR"] ?? process.cwd();
   const root = execFileSync("git", ["rev-parse", "--show-toplevel"], {
