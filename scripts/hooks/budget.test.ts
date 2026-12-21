@@ -55,4 +55,9 @@ describe("summarize と verdict", () => {
     });
     expect(summarize([...entries, call(90 * min + 1)], 0, l).calls).toBe(1);
   });
+
+  it("記録が読めないときは空として扱う", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "budget-"));
+    expect(readEntries(dir)).toEqual([]);
+  });
 });

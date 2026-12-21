@@ -1,4 +1,4 @@
-// 1 回の実行の上限（N-07）。人の操作（メッセージの送信）から後に無人で作業した時間とツール呼び出しの回数を数える。
+// 1 回の実行の上限（N-07）。人の操作（メッセージの送信と、質問への回答）から後に無人で作業した時間とツール呼び出しの回数を数える。
 // 並列の hook でも数え漏れないよう、出来事を 1 行ずつ追記して読むときに数える
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -40,17 +40,21 @@ function isEntry(e: unknown): e is Entry {
 
 /** 形の合う行だけを読む。書き途中の行や壊れた行は飛ばす */
 export function readEntries(file: string): Entry[] {
-  if (!existsSync(file)) return [];
-  return readFileSync(file, "utf8")
-    .split("\n")
-    .flatMap((line) => {
-      try {
-        const e: unknown = JSON.parse(line);
-        return isEntry(e) ? [e] : [];
-      } catch {
-        return [];
-      }
-    });
+  let text: string;
+  try {
+    text = existsSync(file) ? readFileSync(file, "utf8") : "";
+  } catch {
+    // 読めないときは記録が無いものとする（終える前の hook を例外で止めない）
+    return [];
+  }
+  return text.split("\n").flatMap((line) => {
+    try {
+      const e: unknown = JSON.parse(line);
+      return isEntry(e) ? [e] : [];
+    } catch {
+      return [];
+    }
+  });
 }
 
 export function append(file: string, entry: Entry): void {
