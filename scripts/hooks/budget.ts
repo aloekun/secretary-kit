@@ -52,7 +52,7 @@ function isEntry(e: unknown): e is Entry {
 
 /** 形の合う行だけを読む。書き途中の行や壊れた行は飛ばし、読めないときは記録が無いものとする */
 export function readEntries(file: string): Entry[] {
-  let text = "";
+  let text: string;
   try {
     text = existsSync(file) ? readFileSync(file, "utf8") : "";
   } catch {
