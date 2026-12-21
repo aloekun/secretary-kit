@@ -2,55 +2,45 @@
 // 前回に通ったときから作業ツリーが変わっていなければ、検査を飛ばす
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { block, tail } from "./checks.ts";
 
 const input = JSON.parse(readFileSync(0, "utf8")) as { cwd?: string };
 
-function git(cwd: string, args: string[], env = process.env): string {
-  return execFileSync("git", args, { cwd, env, encoding: "utf8" });
-}
+// 指紋に入れないディレクトリ。依存の入れ替えは node_modules/.modules.yaml（pnpm が書く）で見る
+const skipped = new Set([".git", "node_modules", "dist", "coverage"]);
 
-/** 作業ツリーの指紋。一時的な index に作業ツリーを載せた tree のハッシュと、検査の対象なのに .gitignore に当たるファイルの中身 */
+/** 作業ツリーの指紋。git を通さず、ファイルのパスと中身をそのままハッシュする。シンボリックリンクはたどらない */
 function fingerprint(root: string): string {
-  const index = path.join(
-    tmpdir(),
-    `secretary-kit-index-${String(process.pid)}`,
-  );
-  const env = { ...process.env, GIT_INDEX_FILE: index };
-  try {
-    const hasHead =
-      spawnSync("git", ["rev-parse", "--verify", "-q", "HEAD"], { cwd: root })
-        .status === 0;
-    git(root, ["read-tree", hasHead ? "HEAD" : "--empty"], env);
-    git(root, ["add", "-A"], env);
-    const hash = createHash("sha256").update(git(root, ["write-tree"], env));
-    const ignored = git(root, [
-      "ls-files",
-      "-z",
-      "-o",
-      "-i",
-      "--exclude-standard",
-      "--",
-      "src",
-      "scripts",
-      "*.config.ts",
-    ]);
-    for (const file of ignored.split("\0").filter(Boolean)) {
-      hash.update(file).update(readFileSync(path.join(root, file)));
+  const hash = createHash("sha256");
+  const walk = (dir: string): void => {
+    const entries = readdirSync(dir, { withFileTypes: true });
+    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory() && !skipped.has(entry.name)) walk(full);
+      if (entry.isFile()) {
+        hash
+          .update(path.relative(root, full))
+          .update("\0")
+          .update(readFileSync(full));
+      }
     }
-    return hash.digest("hex");
-  } finally {
-    rmSync(index, { force: true });
-  }
+  };
+  walk(root);
+  const modules = path.join(root, "node_modules", ".modules.yaml");
+  if (existsSync(modules)) hash.update(readFileSync(modules));
+  return hash.digest("hex");
 }
 
 function check(): string | null {
   // 作業中のディレクトリ（worktree を含む）のリポジトリを検査する
   const cwd = input.cwd ?? process.env["CLAUDE_PROJECT_DIR"] ?? process.cwd();
-  const root = git(cwd, ["rev-parse", "--show-toplevel"]).trim();
+  const root = execFileSync("git", ["rev-parse", "--show-toplevel"], {
+    cwd,
+    encoding: "utf8",
+  }).trim();
   const key = createHash("sha256").update(root).digest("hex").slice(0, 16);
   const passedFile = path.join(tmpdir(), `secretary-kit-check-${key}.txt`);
   const tree = fingerprint(root);
@@ -65,7 +55,8 @@ function check(): string | null {
   });
   if (result.error) throw result.error;
   if (result.status === 0) {
-    writeFileSync(passedFile, tree);
+    // 検査の最中に作業ツリーが変わっていたら、通ったとは記録しない
+    if (fingerprint(root) === tree) writeFileSync(passedFile, tree);
     return null;
   }
   return `pnpm check が失敗しました。直してから終えてください。\n${tail(result.stdout + result.stderr)}`;

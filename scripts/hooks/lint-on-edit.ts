@@ -1,6 +1,6 @@
 // PostToolUse（Edit、Write）の hook。編集したファイルを整形し、lint のエラーを Claude に返して直させる（N-07）
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { block, isInProject, isLintTarget, tail } from "./checks.ts";
 
@@ -19,20 +19,19 @@ function run(bin: string, args: string[]) {
   return { ok: result.status === 0, output: result.stdout + result.stderr };
 }
 
-if (
-  typeof file === "string" &&
-  existsSync(file) &&
-  isInProject(file, projectDir)
-) {
+// シンボリックリンクを解いた実体のパスで、プロジェクトの中かを確かめる
+const real =
+  typeof file === "string" && existsSync(file) ? realpathSync(file) : null;
+if (real !== null && isInProject(real, realpathSync(projectDir))) {
   const format = run("prettier/bin/prettier.cjs", [
     "--write",
     "--ignore-unknown",
     "--log-level",
     "warn",
-    file,
+    real,
   ]);
-  const lint = isLintTarget(file)
-    ? run("eslint/bin/eslint.js", ["--no-warn-ignored", file])
+  const lint = isLintTarget(real)
+    ? run("eslint/bin/eslint.js", ["--no-warn-ignored", real])
     : { ok: true, output: "" };
   if (!format.ok || !lint.ok) {
     console.log(
