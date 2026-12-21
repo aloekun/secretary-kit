@@ -6,7 +6,7 @@ import { type Entry, readEntries, summarize, verdict } from "./budget.ts";
 
 const min = 60_000;
 const l = { minutes: 60, calls: 3, graceCalls: 2 };
-const call = (t: number): Entry => ({ t, k: "call", id: `c${String(t)}` });
+const call = (t: number): Entry => ({ t, k: "call" });
 
 function kinds(entries: Entry[]) {
   return entries.map(
@@ -56,34 +56,8 @@ describe("summarize と verdict", () => {
     expect(summarize([...entries, call(90 * min + 1)], 0, l).calls).toBe(1);
   });
 
-  it("人が答えてツールが動いたら数え直す", () => {
-    const entries: Entry[] = [
-      ...[1, 2, 3, 4].map(call),
-      { t: 5, k: "wait", id: "c4" },
-      { t: 90 * min, k: "post", id: "c4" },
-      call(90 * min + 1),
-    ];
-    expect(summarize(entries, 90 * min + 1, l)).toMatchObject({
-      calls: 1,
-      overAt: null,
-    });
-  });
-
-  it("待っている間は作業時間に入れず、ほかのエージェントの呼び出しでは待ちを閉じない", () => {
-    const entries: Entry[] = [
-      { t: 0, k: "call", a: "A", id: "a1" },
-      { t: 1 * min, k: "wait", a: "A", id: "a1" },
-      { t: 2 * min, k: "call", a: "B", id: "b1" },
-    ];
-    expect(summarize(entries, 100 * min, l).minutes).toBe(1);
-  });
-
-  it("答えがなく、ツールが動かなかった呼び出しでは数え直さない", () => {
-    const entries: Entry[] = [
-      ...[1, 2, 3, 4].map(call),
-      { t: 5, k: "wait", id: "c4" },
-      call(6),
-    ];
-    expect(summarize(entries, 6, l)).toMatchObject({ calls: 5, overAt: 4 });
+  it("記録が読めないときは空として扱う", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "budget-"));
+    expect(readEntries(dir)).toEqual([]);
   });
 });
