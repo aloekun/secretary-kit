@@ -18,6 +18,6 @@ describe("failureMessage", () => {
     expect(text).toContain("1:7  error");
     expect(text).toContain("## 型チェック（pnpm typecheck）");
     expect(text).toContain("TS2322");
-    expect(text).toContain("loop/RUN.md の「5. 止める」");
+    expect(text).toContain("loop/RUN.md の「止める」");
   });
 });
