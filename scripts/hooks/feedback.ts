@@ -35,7 +35,21 @@ const why =
   "このリポジトリでは、lint・整形・型チェック・テストが通らないと作業を終えられない決まりです（N-07）。";
 
 const cannotFix =
-  "直せないとき: 自動ループなら loop/RUN.md の「5. 止める」の手順で止める。対話中なら、直せない理由をユーザーに伝えて判断を仰ぐ。どちらの場合も、検査の設定や hook を書き換えて通さない。";
+  "直せないとき: 自動ループなら loop/RUN.md の「5. 止める」の手順で止める（最後に main に戻ると、この検査は通る）。対話中なら、AskUserQuestion で直せない理由を伝えて判断を仰ぐ（文章で伝えて応答を終えようとしても、この検査に止められる）。どちらの場合も、検査の設定や hook を書き換えて通さない。";
+
+/** 編集直後に Prettier が落ちるのは、自動で整形できないとき（構文エラーなど） */
+export const editFormat: Check = {
+  name: "整形",
+  script: "format:check",
+  fix: "Prettier がファイルを読めませんでした。出力の行にある構文エラーを直す",
+};
+
+/** 名前で検査を引く */
+export function checkNamed(name: string): Check {
+  const found = checks.find((c) => c.name === name);
+  if (found === undefined) throw new Error(`検査 ${name} がありません`);
+  return found;
+}
 
 /** 落ちた検査ごとに、ツールの出力と直し方を並べる */
 export function failureMessage(
@@ -49,7 +63,7 @@ export function failureMessage(
       : `編集したファイルで ${names} が通りません。今のうちに直してください。`;
   const sections = failures.map(
     (f) =>
-      `## ${f.check.name}（pnpm ${f.check.script}）\n直し方: ${f.check.fix}\n${tail(f.output, 30)}`,
+      `## ${f.check.name}（pnpm ${f.check.script}）\n直し方: ${f.check.fix}\n${tail(f.output, 40)}`,
   );
   return [`${lead}${why}`, ...sections, cannotFix].join("\n\n");
 }

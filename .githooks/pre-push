@@ -19,8 +19,8 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   # --diff-merges=first-parent でマージコミットで入った変更も検査する
   gitleaks git --redact --no-banner --log-opts="--diff-merges=first-parent $range" . || {
     echo "pre-push: $local_ref に秘密情報か個人情報の疑いがあるため、push を止めました。公開リポジトリに個人情報や秘密情報を入れない決まりです（N-05）" >&2
-    echo "直し方: 上に出た場所（コミット、ファイル、行）の内容を取り除き、そのコミットを作り直す（git commit --amend か git rebase）。本人の設定や秘密情報は local/ か .env に置く。.gitleaks.toml の許可リストに足したり、--no-verify で飛ばしたりして通さない" >&2
-    echo "誤検出だと思うとき: 自分で許可リストに足さず、自動ループなら loop/RUN.md の「5. 止める」で止め、対話中ならユーザーに確認する" >&2
+    echo "直し方: 上に出た場所（コミット、ファイル、行）の内容を取り除き、そのコミットを作り直す（最後のコミットなら git commit --amend。それより前なら git reset --soft <検出されたコミットの 1 つ前> でまとめてコミットし直す）。本人の設定や秘密情報は local/ か .env に置く。.gitleaks.toml の許可リストに足したり、--no-verify で飛ばしたりして通さない" >&2
+    echo "誤検出だと思うとき: 自分で許可リストに足さない。自動ループなら、検出された内容を含まない形にコミットを作り直してから loop/RUN.md の「5. 止める」で止め、止めた理由に検出された場所（ファイルと行。値は書かない）を書く。対話中ならユーザーに確認する" >&2
     exit 1
   }
 done
