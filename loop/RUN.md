@@ -24,7 +24,7 @@
 
 - 項目を作るのに、`docs/spec.md` に無い機能、要件、仕様、設計の決定が要る
 - `docs/spec.md` の要件や、作業リストの項目の内容を変えたり消したりする必要がある
-- 依存パッケージの追加、セキュリティや個人情報に関わる変更、検査や決まりのファイル（`.github/`、`.claude/`、`scripts/hooks/`、`.githooks/`、`.gitleaks.toml`、`.gitignore`、`package.json`、`scripts/pr-size.ts`、`scripts/check-pr-size.ts`、`scripts/worklist.ts`、`CLAUDE.md`、`docs/spec.md`、`loop/RUN.md`、`loop/plan-template.md`、lint、型チェック、テストの設定）の変更が要る
+- 依存パッケージの追加、セキュリティや個人情報に関わる変更、検査や決まりのファイル（`.github/`、`.claude/`、`scripts/hooks/`、`.githooks/`、`.gitleaks.toml`、`.gitignore`、`package.json`、`scripts/pr-size.ts`、`scripts/check-pr-size.ts`、`scripts/worklist.ts`、`CLAUDE.md`、`docs/spec.md`、`loop/RUN.md`、`loop/plan-template.md`、`REVIEW.md`、lint、型チェック、テストの設定）の変更が要る
 - 項目の「確かめ方」が無い、または実行できる形にできない
 - 項目の「確かめ方」を全部満たすと、変更がテストと自動生成ファイルを除いて 200 行か 10 ファイルを超えそう。この場合は「提案」に、項目をどう分けるかを書く
 
