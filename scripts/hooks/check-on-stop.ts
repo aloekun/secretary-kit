@@ -100,6 +100,6 @@ let reason: string | null;
 try {
   reason = check();
 } catch (error) {
-  reason = `検査の hook そのものが動きませんでした（git が無い、リポジトリの外にいる、など）。検査が通らないと作業を終えられない決まり（N-07）のため止めました。原因を直してから終えてください。直せないときは、自動ループなら loop/RUN.md の「5. 止める」の手順で止め、対話中ならユーザーに伝えてください。\n${tail(String(error))}`;
+  reason = `検査の hook そのものが動きませんでした（git が無い、リポジトリの外にいる、など）。検査が通らないと作業を終えられない決まり（N-07）のため止めました。原因を直してから終えてください。直せないときは、自動ループなら loop/RUN.md の「止める」の手順で止め、対話中ならユーザーに伝えてください。\n${tail(String(error))}`;
 }
 if (reason !== null) console.log(block(reason));
