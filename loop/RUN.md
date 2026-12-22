@@ -24,7 +24,7 @@
 
 - 項目を作るのに、`docs/spec.md` に無い機能、要件、仕様、設計の決定が要る
 - `docs/spec.md` の要件や、作業リストの項目の内容を変えたり消したりする必要がある
-- 依存パッケージの追加、セキュリティや個人情報に関わる変更、検査や決まりのファイル（`.github/`、`.claude/`、`scripts/hooks/`、`.githooks/`、`.gitleaks.toml`、`.gitignore`、`package.json`、`scripts/pr-size.ts`、`scripts/check-pr-size.ts`、`scripts/worklist.ts`、`CLAUDE.md`、`docs/spec.md`、`loop/RUN.md`、`loop/plan-template.md`、`REVIEW.md`、lint、型チェック、テストの設定）の変更が要る
+- 依存パッケージの追加、セキュリティや個人情報に関わる変更、検査や決まりのファイル（`.github/`、`.claude/`、`scripts/hooks/`、`.githooks/`、`.gitleaks.toml`、`.gitignore`、`package.json`、`scripts/pr-size.ts`、`scripts/check-pr-size.ts`、`scripts/worklist.ts`、`CLAUDE.md`、`docs/spec.md`、`loop/RUN.md`、`loop/UNBLOCK.md`、`loop/plan-template.md`、`REVIEW.md`、lint、型チェック、テストの設定）の変更が要る
 - 項目の「確かめ方」が無い、または実行できる形にできない
 - 項目の「確かめ方」を全部満たすと、変更がテストと自動生成ファイルを除いて 200 行か 10 ファイルを超えそう。この場合は「提案」に、項目をどう分けるかを書く
 
@@ -104,4 +104,4 @@ CodeRabbit は PR ごとに 1 回だけ、実装を push した直後に起動�
 3. `loop/worklist.json` で、その項目の `status` を `blocked` にし、`blockedReason` に理由を 1 文で書く。`pr` は draft PR の番号のままにする
 4. `loop/progress.md` の末尾に節を足し、その項目の途中の変更と合わせてコミットして push する。項目に関係ない変更や公開に向かないファイルは含めず、`git stash -u` で退けて、止めた理由に書く
 5. `git switch main` で main に戻る。作業ツリーに直せない検査の失敗が残ったままだと、終える前の hook が終了を止め続けるため
-6. その回を終える。所有者が対話で決めるまで、その項目には触れない
+6. その回を終える。所有者が対話で決めるまで、その項目には触れない。対話では `loop/UNBLOCK.md` で進める
