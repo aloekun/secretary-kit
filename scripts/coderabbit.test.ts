@@ -36,11 +36,21 @@ describe("judge", () => {
     expect(judge(s, since, since)).toBe("rate_limited");
   });
 
+  it.each([
+    "Review limit reached",
+    "Rate limit exceeded",
+    "Review rate limited",
+  ])("上限の文言「%s」で rate_limited", (body) => {
+    const s = { ...empty, comments: [{ user: bot, body, at: later }] };
+    expect(judge(s, since, since)).toBe("rate_limited");
+  });
+
   it("起動より前の印や、CodeRabbit 以外の書き込みは見ない", () => {
     const s: Snapshot = {
       reviews: [
         { user: bot, at: earlier },
         { user: "aloekun", at: later },
+        { user: "coderabbitai-fake", at: later },
       ],
       comments: [{ user: "aloekun", body: "Review limit reached", at: later }],
     };

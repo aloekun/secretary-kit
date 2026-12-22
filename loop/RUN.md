@@ -58,8 +58,8 @@ CodeRabbit は PR ごとに 1 回だけ、実装を push した直後に起動�
 1. `node scripts/coderabbit-wait.ts start <PR 番号>` で CodeRabbit を起動し、出力の 1 行目の時刻を控える
 2. Agent ツールで `pr-reviewer` を起動する。渡すのは PR 番号だけ。実装の説明、自分の結論、見てほしい点は書かない（判断が引きずられるため）
 3. 報告が返るまで待つ。その間、作業ツリーを変えない。失敗したり、報告の無いまま終わったりしたら、1 回だけ起動し直す。それでも報告が無ければ「止める」へ進む。実行の上限はレビュー役と共有なので、レビューの途中で上限に達したら起動し直さず、届いた報告を 8 の書式で残して「止める」へ進む
-4. `node scripts/coderabbit-wait.ts wait <PR 番号> <1 の時刻>` を、出力の 1 行目が `pending` でなくなるまで繰り返す（1 回は最長 9 分。起動から 20 分で `timeout` になる）
-   - `reviewed`: CodeRabbit の指摘を `gh api repos/<owner>/<repo>/pulls/<PR 番号>/reviews` と `.../pulls/<PR 番号>/comments` で読む。クラウドでは `gh pr` が使えないので `gh api` を使う
+4. `node scripts/coderabbit-wait.ts wait <PR 番号> <1 の時刻>` を、出力の 1 行目が `pending` でなくなるまで繰り返す。1 回は 10 分以内に終わるので、Bash ツールの `timeout` を `600000` にして実行する（既定の 2 分では途中で打ち切られる）。起動から 20 分で `timeout` になる
+   - `reviewed`: CodeRabbit の指摘を `gh api repos/<owner>/<repo>/pulls/<PR 番号>/reviews` と `.../pulls/<PR 番号>/comments` で読む。どちらも `--paginate` を付けて全ページ読む。クラウドでは `gh pr` が使えないので `gh api` を使う
    - `no_findings`: 指摘 0 件
    - `rate_limited`、`timeout`、スクリプトが失敗した: PR の本文に「CodeRabbit 未レビュー」と書いて進む
 5. レビュー役と CodeRabbit の指摘ごとに `REVIEW.md` の「難易度」の「対応」に従う。難易度が基準と合わなければ付け直し、理由を残す。「提案」は実装せず、PR の本文の「提案」に足す

@@ -15,7 +15,7 @@ export interface Snapshot {
 export type Outcome =
   "reviewed" | "no_findings" | "rate_limited" | "pending" | "timeout";
 
-const isCodeRabbit = (user: string) => user.startsWith("coderabbitai");
+const isCodeRabbit = (user: string) => user === "coderabbitai[bot]";
 
 /** since は起動のコメントを GitHub が受け付けた時刻（ミリ秒）。それより前の印は見ない */
 export function judge(
@@ -31,7 +31,13 @@ export function judge(
   const comments = s.comments.filter(
     (c) => isCodeRabbit(c.user) && fresh(c.at),
   );
-  if (comments.some((c) => /review limit reached/i.test(c.body))) {
+  if (
+    comments.some((c) =>
+      /review limit reached|rate limit exceeded|review rate limited/i.test(
+        c.body,
+      ),
+    )
+  ) {
     return "rate_limited";
   }
   if (

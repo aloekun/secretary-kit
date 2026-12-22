@@ -6,8 +6,9 @@ import { execFileSync } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { judge, parseRepo, toItems, type Snapshot } from "./coderabbit.ts";
 
-/** 1 回の wait の長さ。Bash の 1 回のコマンドの上限（10 分）より短くする */
-const perCallMs = 9 * 60_000;
+/** 1 回の wait の長さ。最後の API の呼び出し（1 回 60 秒まで、2 回）を足しても、Bash の 1 回のコマンドの上限（10 分）に収める */
+const perCallMs = 7 * 60_000;
+const apiTimeoutMs = 60_000;
 const intervalMs = 30_000;
 
 const [command, pr, since] = process.argv.slice(2);
@@ -24,7 +25,11 @@ function fail(what: string): never {
 function api(path: string, ...args: string[]): unknown {
   try {
     return JSON.parse(
-      execFileSync("gh", ["api", path, ...args], { encoding: "utf8" }),
+      execFileSync("gh", ["api", path, ...args], {
+        encoding: "utf8",
+        timeout: apiTimeoutMs,
+        maxBuffer: 64 * 1024 * 1024,
+      }),
     );
   } catch (error) {
     return fail(
@@ -52,13 +57,9 @@ if (command === "start") {
     "created_at",
   );
   const at = created?.[0]?.at ?? "";
-  if (Number.isNaN(Date.parse(at))) {
-    fail("起動のコメントの時刻が分かりませんでした");
-  }
+  if (Number.isNaN(Date.parse(at))) fail("起動のコメントの時刻が分からない");
   console.log(at);
-  console.log(
-    "起動しました。Claude のレビューを進め、その後に wait でこの時刻を渡して待ってください。",
-  );
+  console.log("起動した。レビュー役を進めてから、wait にこの時刻を渡す");
   process.exit(0);
 }
 
@@ -71,20 +72,22 @@ for (;;) {
       api(`repos/${repo}/pulls/${String(pr)}/reviews?per_page=100`),
       "submitted_at",
     ),
-    comments: items(api(`${issue}?per_page=100`), "updated_at"),
+    // 起動より後に書き換えられたコメントだけを取る。古いコメントが 100 件を超えても見落とさない
+    comments: items(
+      api(`${issue}?per_page=100&since=${new Date(start).toISOString()}`),
+      "updated_at",
+    ),
   };
   const outcome = judge(snapshot, start, Date.now());
-  if (outcome !== "pending" || Date.now() >= end) {
+  if (outcome !== "pending" || Date.now() + intervalMs >= end) {
     console.log(outcome);
+    const no = "PR の本文に「CodeRabbit 未レビュー」と書いて進む。頼み直さない";
     const next = {
-      reviewed:
-        "CodeRabbit のレビューが付きました。指摘を読んで対応してください。",
-      no_findings: "CodeRabbit は指摘 0 件でした。",
-      rate_limited:
-        "CodeRabbit は上限で断りました。PR の本文に「CodeRabbit 未レビュー」と書いて進んでください。頼み直さない。",
-      timeout:
-        "起動から 20 分、結果がありません。PR の本文に「CodeRabbit 未レビュー」と書いて進んでください。頼み直さない。",
-      pending: "まだ結果がありません。同じコマンドをもう一度実行してください。",
+      reviewed: "レビューが付いた。指摘を読んで対応する",
+      no_findings: "指摘 0 件",
+      rate_limited: `上限で断られた。${no}`,
+      timeout: `起動から 20 分、結果が無い。${no}`,
+      pending: "まだ結果が無い。同じコマンドをもう一度実行する",
     }[outcome];
     console.log(next);
     process.exit(0);
