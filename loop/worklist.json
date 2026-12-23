@@ -1,1 +1,23 @@
-{ "items": [] }
+{
+  "items": [
+    {
+      "id": "W-001",
+      "title": "README に秘書の概要を書く",
+      "basis": ["P-01", "P-02", "P-07"],
+      "description": "README.md の冒頭の説明を、docs/spec.md の「作るもの」に沿って広げる。何を作るか（土台に機能を載せ外しして、利用者ごとの秘書を組み立てる）、最初の利用者、機能を作る順番を、README を読む人向けに短く書く",
+      "verify": [
+        "README.md に P-01、P-02、P-07 の内容が、要件 ID を知らない人にも分かる文で書かれている",
+        "docs/spec.md と食い違う記述が無い",
+        "pnpm check が通る"
+      ],
+      "outOfScope": [
+        "docs/spec.md の変更",
+        "秘書の使い方の説明（まだ使えない）",
+        "README の「開発の進め方」以降の節の変更"
+      ],
+      "status": "todo",
+      "pr": null,
+      "blockedReason": null
+    }
+  ]
+}
