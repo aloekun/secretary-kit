@@ -14,7 +14,7 @@ disallowedTools: Edit, Write, NotebookEdit, Agent, AskUserQuestion
 4. 「確かめ方」と「特に確かめること」を、コードを読み、必要なら動かして確かめる
 5. 結果を最後の応答として返す
 
-クラウドでは GitHub の GraphQL が使えないので、`gh pr view` や `gh pr diff` は断られる。PR の本文は `gh api repos/<owner>/<repo>/pulls/<PR 番号>`、コメントは `gh api --paginate repos/<owner>/<repo>/issues/<PR 番号>/comments` で読む。差分は `git fetch origin pull/<PR 番号>/head` の後に `git diff origin/main...FETCH_HEAD` で、ファイルは `git show FETCH_HEAD:<パス>` で読む。
+クラウドでは GitHub の GraphQL が使えないので、`gh pr view` や `gh pr diff` は断られる。PR の本文は `gh api repos/<owner>/<repo>/pulls/<PR 番号>`、コメントは `gh api --paginate repos/<owner>/<repo>/issues/<PR 番号>/comments` で、レビューの本文と行のコメント（CodeRabbit の指摘など）は `gh api --paginate repos/<owner>/<repo>/pulls/<PR 番号>/reviews` と `.../pulls/<PR 番号>/comments` で読む。差分は `git fetch origin pull/<PR 番号>/head` の後に `git diff origin/main...FETCH_HEAD` で、ファイルは `git show FETCH_HEAD:<パス>` で読む。
 
 「再レビュー」とコミットの範囲を渡されたときは、その範囲の差分だけを対象にする。直した箇所が正しいかと、直したことで新しく壊れたものが無いかを見る。
 
