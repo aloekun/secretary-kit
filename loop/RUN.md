@@ -4,8 +4,6 @@
 
 1 回の実行には上限（作業時間 60 分、ツール呼び出し 200 回）がある。hook（`scripts/hooks/budget.ts`）が数え、上限に達したら知らせる。知らされたら新しい作業は始めず、「止める」の手順で片付けて終える。クラウドでは実行の始まりから通算する（対話では、人がメッセージを送るか、AskUserQuestion に答えると数え直す）。質問を自動で閉じる設定（`askUserQuestionTimeout`）と、質問に自動で答える hook や SDK（`canUseTool` など）は使わない。人が答えていなくても数え直し、上限をすり抜けるため。
 
-> まだ作っている途中で、今あるのは「レビューを受ける」まで。PR を仕上げて通知する手順は後で足す。
-
 ## 1. 状況を読む
 
 1. main に切り替えて最新にする（`git switch main && git pull`）。以降のブランチは main から切る
@@ -95,6 +93,16 @@ CodeRabbit は PR ごとに 1 回だけ、実装を push した直後に起動�
 - 指摘が無ければ、表の代わりに「指摘なし」と書く
 - コメントは公開される。PR の本文も同じ。セキュリティや個人情報の指摘と提案は、悪用できる手順や値を書かず、概要だけにする
 
+## 7. 仕上げる
+
+1. PR の本文の「確かめ方」のチェックと「提案」が、レビューの後の状態と合っているかを確かめ、違えば直す
+2. `loop/worklist.json` で、その項目の `status` を `in_review` にする。`pr` はそのまま
+3. `loop/progress.md` の末尾に節を足す。結果には PR 番号と、レビューで直した件数を書く
+4. `pnpm check` を通してコミットし、push の前に `node scripts/check-pr-size.ts origin/main` で大きさを測る。上限を超えたら「止める」へ進む。超えなければ push し、`git status -sb` で手元とリモートが揃ったことを確かめる
+5. `gh pr ready <PR 番号>` で draft を外す。クラウドでは GraphQL が使えないと断られるので、`gh api -X POST repos/<owner>/<repo>/pulls/<PR 番号>/ccr/ready_for_review` を使う。どちらも失敗したら draft のまま進み、6 の通知に「draft のまま」と書く
+6. PushNotification でリポジトリ所有者のスマホに知らせる（F-12）。1 行、200 字以内、Markdown は使わない。例:「PR #12 W-001 買い物リスト: レビュー済み、マージ待ち（指摘 2 件を直した）」。「not sent」と返っても送り直さない
+7. `git switch main` で main に戻り、その回を終える
+
 ## 止める
 
 止める回も、所有者が気づけるように draft PR を残す。
@@ -104,4 +112,5 @@ CodeRabbit は PR ごとに 1 回だけ、実装を push した直後に起動�
 3. `loop/worklist.json` で、その項目の `status` を `blocked` にし、`blockedReason` に理由を 1 文で書く。`pr` は draft PR の番号のままにする
 4. `loop/progress.md` の末尾に節を足し、その項目の途中の変更と合わせてコミットして push する。項目に関係ない変更や公開に向かないファイルは含めず、`git stash -u` で退けて、止めた理由に書く
 5. `git switch main` で main に戻る。作業ツリーに直せない検査の失敗が残ったままだと、終える前の hook が終了を止め続けるため
-6. その回を終える。所有者が対話で決めるまで、その項目には触れない。対話では `loop/UNBLOCK.md` で進める
+6. PushNotification で所有者に知らせる。書き方は「7. 仕上げる」の 6 と同じ。例:「止めた: PR #12 W-001 買い物リスト: 高の指摘 1 件（所有者の判断が要る）」
+7. その回を終える。所有者が対話で決めるまで、その項目には触れない。対話では `loop/UNBLOCK.md` で進める
