@@ -58,9 +58,12 @@ describe("validateWorklist", () => {
     expect(validateWorklist({ items: [{ ...item, id: "1" }] })).toHaveLength(1);
   });
 
-  it("マージ待ちとマージ済みには PR 番号が要る", () => {
+  it("完了には PR 番号が要り、マージ待ちの状態は無い", () => {
     expect(
-      validateWorklist({ items: [{ ...item, status: "in_review" }] }),
+      validateWorklist({ items: [{ ...item, status: "done" }] }),
+    ).toHaveLength(1);
+    expect(
+      validateWorklist({ items: [{ ...item, status: "in_review", pr: 12 }] }),
     ).toHaveLength(1);
     expect(
       validateWorklist({ items: [{ ...item, status: "done", pr: 12 }] }),

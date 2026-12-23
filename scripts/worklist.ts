@@ -1,12 +1,6 @@
 // 作業リスト（loop/worklist.json）の形式と検査（F-16）。ループは 1 回に 1 項目だけを扱う
 
-export const statuses = [
-  "todo",
-  "in_progress",
-  "in_review",
-  "done",
-  "blocked",
-] as const;
+export const statuses = ["todo", "in_progress", "done", "blocked"] as const;
 
 export type Status = (typeof statuses)[number];
 
@@ -18,7 +12,7 @@ export interface WorkItem {
   verify: string[]; // 確かめ方。レビュー役はこれを基準に判定する
   outOfScope: string[];
   status: Status;
-  pr: number | null; // in_review と done では必須
+  pr: number | null; // done では必須
   blockedReason: string | null; // blocked では必須
 }
 
@@ -79,7 +73,7 @@ export function validateWorklist(data: unknown): string[] {
     if (pr !== null && !(Number.isInteger(pr) && (pr as number) > 0)) {
       errors.push(`${at}.pr は PR 番号か null にする`);
     }
-    if ((status === "in_review" || status === "done") && pr === null) {
+    if (status === "done" && pr === null) {
       errors.push(`${at} は ${status} なので pr が要る`);
     }
     const reason = item.blockedReason;
