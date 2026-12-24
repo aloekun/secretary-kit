@@ -24,6 +24,7 @@ export interface Summary {
   closed: number;
   open: number;
   blocked: number;
+  stopped: number;
   leadHoursMedian: number | null;
   runMinutesMedian: number | null;
   changedLinesMedian: number | null;
@@ -60,6 +61,7 @@ export function summarize(records: PrRecord[], now: string): Summary {
     closed: count("closed"),
     open: count("open"),
     blocked: count("blocked"),
+    stopped: records.filter((r) => r.stopped).length,
     leadHoursMedian: median(nums((r) => r.leadHours)),
     runMinutesMedian: median(nums((r) => r.runMinutes)),
     changedLinesMedian: median(nums((r) => r.changedLines)),
@@ -95,7 +97,7 @@ export function render(s: Summary): string {
     ["テストのカバレッジ、マージ後の差し戻し", "未計測"],
     ["指摘の件数（高 / 中 / 低）", `${f("高")} / ${f("中")} / ${f("低")}`],
     ["中で見送った割合", rate(s.midSkipped, s.mid)],
-    ["止めた回数（人が介入した回数）", String(s.blocked)],
+    ["止めた回数（人が介入した回数）", String(s.stopped)],
     ["1 回分の時間（中央値、分）", fmt(s.runMinutesMedian)],
     ["利用枠の消費、エラーの件数", "未計測"],
   ];

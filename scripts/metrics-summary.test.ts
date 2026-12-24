@@ -49,6 +49,16 @@ describe("summarize と render", () => {
     expect(table).toContain("| 何もしなかった回の数 | 未計測 |");
   });
 
+  it("止めた回数は、止めた後にマージした PR も数える", () => {
+    const stopped = toRecord({
+      ...base,
+      body: "## 止めた理由\n\n高の指摘 1 件\n",
+    });
+    const s = summarize([stopped, toRecord(base)], "2026-12-24T12:00:00Z");
+    expect(s).toMatchObject({ blocked: 0, stopped: 1 });
+    expect(render(s)).toContain("| 止めた回数（人が介入した回数） | 1 |");
+  });
+
   it("PR が無ければ割合は「-」", () => {
     expect(render(summarize([], "2026-12-24T00:00:00Z"))).toContain(
       "| マージ率（マージ / 閉じた PR） | - |",
