@@ -18,6 +18,24 @@
       "status": "done",
       "pr": 27,
       "blockedReason": null
+    },
+    {
+      "id": "W-002",
+      "title": "README に機能ごとの使い方の例を書く",
+      "basis": ["S-01", "S-02", "S-03", "S-04", "S-05"],
+      "description": "README.md の「何を作るか」の節の後に、最初に載せる機能（買い物リスト、外出日のスケジュール逆算、リマインダー、技術記事のおすすめ、キャラクター）ごとに、docs/spec.md の「使い方」をもとにした短い利用例を書く。まだ使えないことが分かる書き方にする",
+      "verify": [
+        "README.md に 5 つの機能それぞれの利用例があり、要件 ID を知らない人にも分かる文で書かれている",
+        "docs/spec.md の「使い方」と食い違う記述が無く、「実現上の論点」の未決事項を決まったことのように書いていない",
+        "pnpm check が通る"
+      ],
+      "outOfScope": [
+        "docs/spec.md の変更",
+        "README の「何を作るか」以外の既存の節の変更"
+      ],
+      "status": "todo",
+      "pr": null,
+      "blockedReason": null
     }
   ]
 }
