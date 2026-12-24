@@ -55,7 +55,8 @@ export function parseReview(body: string): {
   const coderabbit = /^- CodeRabbit:\s*(.+)$/m.exec(body)?.[1]?.trim() ?? null;
   const findings: Finding[] = [];
   for (const line of body.split("\n")) {
-    const cells = line.split("|").map((c) => c.trim());
+    // セルの中の `\|` は区切りではない（GitHub の表の書き方）
+    const cells = line.split(/(?<!\\)\|/).map((c) => c.trim());
     // | 回 | 難易度 | 場所 | 指摘 | 対応 | 理由 | を分けると、前後の空を含めて 8 個になる
     if (cells.length !== 8) continue;
     const [, round, difficulty, , , action] = cells;
@@ -68,7 +69,10 @@ export function parseReview(body: string): {
 
 /** PR の本文の「止めた理由」の節が「なし」以外なら止めた PR */
 function isBlocked(body: string): boolean {
-  const m = /^## 止めた理由\s*\n+([^\n]*)/m.exec(body);
+  // 雛形の説明コメント（<!-- -->）は除いて見る
+  const m = /^## 止めた理由\s*\n+([^\n]*)/m.exec(
+    body.replace(/<!--[\s\S]*?-->\s*/g, ""),
+  );
   return m?.[1] !== undefined && m[1].trim() !== "" && m[1].trim() !== "なし";
 }
 

@@ -46,6 +46,14 @@ describe("parseReview", () => {
     });
   });
 
+  it("セルの中の \\| は区切りにしない", () => {
+    const body =
+      "| 回 | 難易度 | 場所 | 指摘 | 対応 | 理由 |\n| --- | --- | --- | --- | --- | --- |\n| 1 | 中 | a.ts:1 | `string \\| null` を返す | 直した | 再現した |\n";
+    expect(parseReview(body).findings).toEqual([
+      { difficulty: "中", action: "fixed" },
+    ]);
+  });
+
   it("「指摘なし」なら指摘は 0 件", () => {
     const body =
       "<!-- loop-review:v1 -->\n\n- CodeRabbit: no_findings\n\n指摘なし\n";
@@ -77,6 +85,16 @@ describe("toRecord", () => {
     });
     expect(r.state).toBe("blocked");
     expect(r.leadHours).toBeNull();
+  });
+
+  it("雛形の説明コメントを残した「なし」は止めた PR ではない", () => {
+    const r = toRecord({
+      ...base,
+      mergedAt: null,
+      closedAt: null,
+      body: "## 止めた理由\n\n<!-- 止めた回だけ書く。止めていなければ「なし」 -->\n\nなし\n",
+    });
+    expect(r.state).toBe("open");
   });
 
   it("マージせずに閉じた PR と、レビュー結果の無い PR", () => {
