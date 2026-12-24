@@ -33,7 +33,7 @@
         "docs/spec.md の変更",
         "README の「何を作るか」以外の既存の節の変更"
       ],
-      "status": "todo",
+      "status": "in_progress",
       "pr": null,
       "blockedReason": null
     }
