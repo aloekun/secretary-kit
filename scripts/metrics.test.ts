@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import { parseReview, toRecord, type PrInput } from "./metrics-core.ts";
+
+const review = `<!-- loop-review:v1 -->
+
+## レビュー結果
+
+- レビュー: 2 回（再レビューの範囲: abc1234..def5678）
+- CodeRabbit: reviewed
+
+| 回  | 難易度 | 場所        | 指摘 | 対応               | 理由 |
+| --- | ------ | ----------- | ---- | ------------------ | ---- |
+| 1   | 中     | src/a.ts:10 | 境界 | 直した（abc1234）  | 再現した |
+| 1, CR | 中   | src/b.ts:3  | 例外 | 見送った           | 起きない |
+| CR  | 低     | src/c.ts:1  | 命名 | 直した（def5678）  | 低 |
+
+### 提案
+
+- なし
+`;
+
+const base: PrInput = {
+  number: 12,
+  branch: "loop/W-001",
+  body: "## 止めた理由\n\nなし\n",
+  createdAt: "2026-12-24T00:00:00Z",
+  mergedAt: "2026-12-24T06:00:00Z",
+  closedAt: "2026-12-24T06:00:00Z",
+  additions: 20,
+  deletions: 5,
+  changedFiles: 3,
+  firstCommitAt: "2026-12-24T00:00:00Z",
+  review: { body: review, at: "2026-12-24T00:30:00Z" },
+  ci: "success",
+};
+
+describe("parseReview", () => {
+  it("CodeRabbit の結果と、表の行ごとの難易度と対応を読む", () => {
+    expect(parseReview(review)).toEqual({
+      coderabbit: "reviewed",
+      findings: [
+        { difficulty: "中", action: "fixed" },
+        { difficulty: "中", action: "skipped" },
+        { difficulty: "低", action: "fixed" },
+      ],
+    });
+  });
+
+  it("「指摘なし」なら指摘は 0 件", () => {
+    const body =
+      "<!-- loop-review:v1 -->\n\n- CodeRabbit: no_findings\n\n指摘なし\n";
+    expect(parseReview(body)).toEqual({
+      coderabbit: "no_findings",
+      findings: [],
+    });
+  });
+});
+
+describe("toRecord", () => {
+  it("マージまでの時間と 1 回分の時間を出す", () => {
+    const r = toRecord(base);
+    expect(r).toMatchObject({
+      item: "W-001",
+      state: "merged",
+      leadHours: 6,
+      runMinutes: 30,
+      changedLines: 25,
+    });
+  });
+
+  it("止めた理由が書かれた開いている PR は止めた PR", () => {
+    const r = toRecord({
+      ...base,
+      mergedAt: null,
+      closedAt: null,
+      body: "## 止めた理由\n\n高の指摘 1 件\n",
+    });
+    expect(r.state).toBe("blocked");
+    expect(r.leadHours).toBeNull();
+  });
+
+  it("マージせずに閉じた PR と、レビュー結果の無い PR", () => {
+    const r = toRecord({ ...base, mergedAt: null, review: null });
+    expect(r).toMatchObject({
+      state: "closed",
+      runMinutes: null,
+      findings: [],
+    });
+  });
+});

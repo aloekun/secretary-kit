@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test",
+    "metrics": "node scripts/metrics.ts",
     "prepare": "git config core.hooksPath .githooks",
     "secret-scan": "gitleaks git --redact --log-opts=\"--diff-merges=first-parent HEAD --not --remotes\" ."
   },
