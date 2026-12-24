@@ -27,6 +27,8 @@ export interface PrRecord {
   number: number;
   item: string | null;
   state: "merged" | "open" | "closed" | "blocked";
+  /** 一度でも止めた PR（マージや取り下げの後も残る。止めた回数に数える） */
+  stopped: boolean;
   createdAt: string;
   leadHours: number | null;
   runMinutes: number | null;
@@ -90,6 +92,7 @@ export function toRecord(pr: PrInput): PrRecord {
     number: pr.number,
     item: /^loop\/(W-\d{3})$/.exec(pr.branch)?.[1] ?? null,
     state,
+    stopped: isBlocked(pr.body),
     createdAt: pr.createdAt,
     leadHours: pr.mergedAt === null ? null : hours(pr.createdAt, pr.mergedAt),
     runMinutes:

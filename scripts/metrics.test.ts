@@ -84,6 +84,11 @@ describe("toRecord", () => {
       body: "## 止めた理由\n\n高の指摘 1 件\n",
     });
     expect(r.state).toBe("blocked");
+    expect(r.stopped).toBe(true);
+    // 所有者が進めてマージした後も、止めた PR として残る
+    expect(
+      toRecord({ ...base, body: "## 止めた理由\n\n高の指摘 1 件\n" }),
+    ).toMatchObject({ state: "merged", stopped: true });
     expect(r.leadHours).toBeNull();
   });
 
