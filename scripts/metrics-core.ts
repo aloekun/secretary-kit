@@ -13,6 +13,8 @@ export interface PrInput {
   changedFiles: number;
   firstCommitAt: string | null;
   review: { body: string; at: string } | null;
+  /** 判定のずれのコメント（1 行目が <!-- loop-judgment:v1 -->）の本文 */
+  judgments: string[];
   ci: "success" | "failure" | "pending" | null;
 }
 
@@ -37,6 +39,8 @@ export interface PrRecord {
   ci: PrInput["ci"];
   coderabbit: string | null;
   findings: Finding[];
+  /** 所有者の判断とずれた判定の件数（F-14） */
+  judgmentGaps: number;
 }
 
 const hours = (from: string, to: string): number =>
@@ -67,6 +71,16 @@ export function parseReview(body: string): {
     findings.push({ difficulty, action: toAction(action ?? "") });
   }
   return { coderabbit, findings };
+}
+
+/** 判定のずれのコメントの表の行（見出しと区切りを除く）を数える */
+export function countJudgments(body: string): number {
+  return body
+    .split("\n")
+    .map((line) => line.split(/(?<!\\)\|/).map((c) => c.trim()))
+    .filter(
+      (c) => c.length === 6 && c[1] !== "指摘" && !/^-+$/.test(c[1] ?? ""),
+    ).length;
 }
 
 /** PR の本文の「止めた理由」の節が「なし」以外なら止めた PR */
@@ -104,5 +118,6 @@ export function toRecord(pr: PrInput): PrRecord {
     ci: pr.ci,
     coderabbit: review?.coderabbit ?? null,
     findings: review?.findings ?? [],
+    judgmentGaps: pr.judgments.reduce((n, b) => n + countJudgments(b), 0),
   };
 }

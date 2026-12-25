@@ -33,7 +33,7 @@
 ## 作業リストと進捗
 
 - PR のレビューは `REVIEW.md` の範囲と難易度の基準に従う。レビューは実装とは別の文脈の `pr-reviewer`（`.claude/agents/`）に行わせる
-- 自動ループが止めた項目（`blocked`）を所有者との対話で進めるときは、`loop/UNBLOCK.md` の手順に従う
+- 自動ループが止めた項目（`blocked`）を所有者との対話で進めるときは、`loop/UNBLOCK.md` の手順に従う。自動ループの判定が所有者の判断と違ったときの記録も、`loop/UNBLOCK.md` の「判定のずれを記録する」に従う
 - 自動ループは `loop/RUN.md` の手順に従う。計画は `loop/plan-template.md` の書式で draft PR の本文に書く
 - やることは `loop/worklist.json` に 1 項目ずつある。1 回の作業では `todo` の項目を 1 つだけ扱う
 - 項目の根拠は `docs/spec.md` の要件 ID。`docs/spec.md` と項目の追加や内容の変更は、リポジトリ所有者との対話でだけ行う。自動ループが変えてよいのは項目の `status`、`pr`、`blockedReason` だけ

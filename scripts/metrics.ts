@@ -54,11 +54,15 @@ const records = list(`repos/${repo}/pulls?state=all&per_page=100`)
     const commits = list(
       `repos/${repo}/pulls/${String(n)}/commits?per_page=100`,
     );
-    const review = list(
+    const comments = list(
       `repos/${repo}/issues/${String(n)}/comments?per_page=100`,
-    )
+    );
+    const review = comments
       .filter((c) => str(c.body).startsWith("<!-- loop-review:v1 -->"))
       .at(-1);
+    const judgments = comments
+      .map((c) => str(c.body))
+      .filter((b) => b.startsWith("<!-- loop-judgment:v1 -->"));
     const first = commits[0]?.commit as Json | undefined;
     const input: PrInput = {
       number: n,
@@ -74,6 +78,7 @@ const records = list(`repos/${repo}/pulls?state=all&per_page=100`)
       review: review
         ? { body: str(review.body), at: str(review.created_at) }
         : null,
+      judgments,
       ci: ciOf(repo, str((p.head as Json).sha)),
     };
     return toRecord(input);
