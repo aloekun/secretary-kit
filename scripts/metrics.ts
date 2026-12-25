@@ -1,12 +1,13 @@
 // 計測（F-10）。自動ループの PR（`loop/` のブランチ）を GitHub から集め、PR ごとの記録を
 // local/metrics.json（Git の管理外）に書き、全体の集計を Markdown の表で出す
-// 使い方: node scripts/metrics.ts
+// 使い方: node scripts/metrics.ts / node scripts/metrics.ts --report reports/<日本時間の日付>.md（週次レポート、F-15）
 // クラウドでは GraphQL を使う gh pr が拒否されるので、REST の gh api だけを使う
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { parseRepo } from "./coderabbit.ts";
 import { toRecord, type PrInput } from "./metrics-core.ts";
-import { render, summarize } from "./metrics-summary.ts";
+import { weeklyReport } from "./metrics-report.ts";
+import { jstDay, render, summarize } from "./metrics-summary.ts";
 
 type Json = Record<string, unknown>;
 
@@ -88,4 +89,9 @@ const records = list(`repos/${repo}/pulls?state=all&per_page=100`)
 mkdirSync("local", { recursive: true });
 writeFileSync("local/metrics.json", `${JSON.stringify(records, null, 2)}\n`);
 console.log(render(summarize(records, new Date().toISOString())));
+const [flag, out] = process.argv.slice(2);
+if (flag === "--report" && out !== undefined) {
+  writeFileSync(out, weeklyReport(records, jstDay(new Date().toISOString())));
+  console.log(`週次レポートを ${out} に書いた`);
+}
 console.log("\nPR ごとの記録は local/metrics.json に書いた");

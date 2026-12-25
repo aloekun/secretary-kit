@@ -13,7 +13,7 @@ export function median(values: number[]): number | null {
 }
 
 /** 日本時間の日付（YYYY-MM-DD） */
-const jstDay = (iso: string): string =>
+export const jstDay = (iso: string): string =>
   new Date(Date.parse(iso) + 9 * 3_600_000).toISOString().slice(0, 10);
 
 export interface Summary {
@@ -36,8 +36,13 @@ export interface Summary {
   mid: number;
 }
 
-export function summarize(records: PrRecord[], now: string): Summary {
-  const firstDay = records.map((r) => jstDay(r.createdAt)).sort()[0];
+/** from（日本時間の日付）を渡すと、日数をその日から数える。渡さなければ最初の PR の日から */
+export function summarize(
+  records: PrRecord[],
+  now: string,
+  from?: string,
+): Summary {
+  const firstDay = from ?? records.map((r) => jstDay(r.createdAt)).sort()[0];
   const days =
     firstDay === undefined
       ? 0
