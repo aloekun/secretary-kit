@@ -25,6 +25,7 @@ const base: PrInput = {
   changedFiles: 3,
   firstCommitAt: "2026-12-24T00:00:00Z",
   review: { body: review, at: "2026-12-24T00:30:00Z" },
+  judgments: [],
   ci: "success",
 };
 

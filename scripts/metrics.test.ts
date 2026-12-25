@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { parseReview, toRecord, type PrInput } from "./metrics-core.ts";
+import {
+  countJudgments,
+  parseReview,
+  toRecord,
+  type PrInput,
+} from "./metrics-core.ts";
 
 const review = `<!-- loop-review:v1 -->
 
@@ -31,6 +36,7 @@ const base: PrInput = {
   changedFiles: 3,
   firstCommitAt: "2026-12-24T00:00:00Z",
   review: { body: review, at: "2026-12-24T00:30:00Z" },
+  judgments: [],
   ci: "success",
 };
 
@@ -109,5 +115,26 @@ describe("toRecord", () => {
       runMinutes: null,
       findings: [],
     });
+  });
+});
+
+describe("判定のずれ", () => {
+  const judgment = `<!-- loop-judgment:v1 -->
+
+## 判定のずれ
+
+| 指摘 | ループの判定 | 所有者の判断 | 理由 |
+| ---- | ------------ | ------------ | ---- |
+| a.ts:10 の境界 | 中、見送った | 中、直す | 起きる |
+| \`string \\| null\` の扱い | 高、止めた | 中、直す | 局所的 |
+`;
+
+  it("表の行を数える", () => {
+    expect(countJudgments(judgment)).toBe(2);
+  });
+
+  it("PR ごとの記録に件数を入れる", () => {
+    expect(toRecord({ ...base, judgments: [judgment] }).judgmentGaps).toBe(2);
+    expect(toRecord(base).judgmentGaps).toBe(0);
   });
 });
