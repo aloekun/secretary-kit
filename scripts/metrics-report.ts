@@ -18,10 +18,9 @@ export function weeklyReport(records: PrRecord[], today: string): string {
   const end = Date.parse(`${today}T00:00:00Z`);
   const from = new Date(end - 7 * DAY).toISOString().slice(0, 10);
   const last = new Date(end - DAY).toISOString().slice(0, 10);
-  const week = records.filter((r) => {
-    const day = jstDay(r.createdAt);
-    return day >= from && day <= last;
-  });
+  // 累計もこの週も、レポートを作る日（today）の PR は入れない
+  const upToLast = records.filter((r) => jstDay(r.createdAt) <= last);
+  const week = upToLast.filter((r) => jstDay(r.createdAt) >= from);
   // 日本時間の last の日の正午。summarize は日本時間の日付で数える
   const lastNoon = new Date(end - DAY / 2 - 9 * 3_600_000).toISOString();
   const rows = week.map((r) => {
@@ -39,7 +38,7 @@ export function weeklyReport(records: PrRecord[], today: string): string {
     "",
     "## 累計",
     "",
-    render(summarize(records, lastNoon)),
+    render(summarize(upToLast, lastNoon)),
     "",
     "## この週の PR",
     "",

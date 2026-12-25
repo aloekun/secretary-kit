@@ -36,8 +36,9 @@ describe("weeklyReport", () => {
     expect(report).not.toContain("| #4 |");
   });
 
-  it("累計はすべての PR で数え、PR の一覧に一度止めた印を付ける", () => {
-    expect(report).toContain("自動ループの PR 4 件");
+  it("累計は前日までの PR で数え、PR の一覧に一度止めた印を付ける", () => {
+    // #4 はレポートを作る日の PR なので、累計にも入れない
+    expect(report).toContain("自動ループの PR 3 件（8 日間）");
     expect(report).toContain("| #3 | W-003 | マージ（一度止めた） |");
   });
 
