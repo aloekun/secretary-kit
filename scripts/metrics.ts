@@ -1,11 +1,12 @@
 // 計測（F-10）。自動ループの PR（`loop/` のブランチ）を GitHub から集め、PR ごとの記録を
-// local/metrics.json（Git の管理外）に書く
+// local/metrics.json（Git の管理外）に書き、全体の集計を Markdown の表で出す
 // 使い方: node scripts/metrics.ts
 // クラウドでは GraphQL を使う gh pr が拒否されるので、REST の gh api だけを使う
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { parseRepo } from "./coderabbit.ts";
 import { toRecord, type PrInput } from "./metrics-core.ts";
+import { render, summarize } from "./metrics-summary.ts";
 
 type Json = Record<string, unknown>;
 
@@ -81,6 +82,5 @@ const records = list(`repos/${repo}/pulls?state=all&per_page=100`)
 
 mkdirSync("local", { recursive: true });
 writeFileSync("local/metrics.json", `${JSON.stringify(records, null, 2)}\n`);
-console.log(
-  `自動ループの PR ${String(records.length)} 件の記録を local/metrics.json に書いた`,
-);
+console.log(render(summarize(records, new Date().toISOString())));
+console.log("\nPR ごとの記録は local/metrics.json に書いた");
