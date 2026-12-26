@@ -52,9 +52,9 @@
         "実際の機能（買い物リストなど）",
         "ツールを Claude Code に渡す処理"
       ],
-      "status": "in_progress",
+      "status": "blocked",
       "pr": 38,
-      "blockedReason": null
+      "blockedReason": "再レビューで中の指摘（JSON エラーの試験が回帰を検出できない）が出て、手順上 3 回目のレビューをせず止めた。試験の入力を直せば進められる"
     },
     {
       "id": "W-004",
