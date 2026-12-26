@@ -15,6 +15,8 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "pnpm build && node dist/server/main.js",
     "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test",
     "metrics": "node scripts/metrics.ts",
     "prepare": "git config core.hooksPath .githooks",
@@ -29,5 +31,9 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
     "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "zod": "4.6.7"
   }
 }

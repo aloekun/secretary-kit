@@ -36,6 +36,154 @@
       "status": "done",
       "pr": 29,
       "blockedReason": null
+    },
+    {
+      "id": "W-003",
+      "title": "機能の部品の型と、利用者の設定の読み込みを作る",
+      "basis": ["P-08", "P-09"],
+      "description": "部品の型（名前、秘書への指示文、ツールの配列。ツールは名前、説明、zod の引数の形、処理）を決める。設定ファイル（使う機能の名前と機能ごとの設定、キャラクターの名前と口調、Claude のモデル名）を読んで検査し、名前が書かれた部品だけを返す。個人情報の無い見本 examples/secretary.json を置く。依存の zod は追加済み",
+      "verify": [
+        "設定に書いた機能だけが返ることを、試験用の部品 2 つのテストで確かめる",
+        "設定ファイルが無い、JSON が壊れている、知らない機能名がある、のそれぞれで、何をどう直すかが分かるエラーになるテストがある",
+        "examples/secretary.json が検査を通るテストがある",
+        "pnpm check と pnpm build が通る"
+      ],
+      "outOfScope": [
+        "実際の機能（買い物リストなど）",
+        "ツールを Claude Code に渡す処理"
+      ],
+      "status": "todo",
+      "pr": null,
+      "blockedReason": null
+    },
+    {
+      "id": "W-004",
+      "title": "載せた機能のツールを渡す MCP サーバーを作る",
+      "basis": ["P-08", "P-10"],
+      "description": "W-003 で読み込んだ部品のツールを公開する stdio の MCP サーバーと、その起動ファイル src/mcp/main.ts（設定ファイルのパスを引数で受け取る）を作る。追加済みの @modelcontextprotocol/server を使う。標準出力は通信に使うので、記録は標準エラーに出す",
+      "verify": [
+        "試験用の部品のツールが、一覧と呼び出しの両方で使えるテストがある",
+        "引数の形が違うときと、ツールの処理が例外を投げたときに、サーバーが落ちずにエラーを返すテストがある",
+        "pnpm check と pnpm build が通る"
+      ],
+      "outOfScope": ["claude -p の起動", "HTTP の MCP サーバー"],
+      "status": "todo",
+      "pr": null,
+      "blockedReason": null
+    },
+    {
+      "id": "W-005",
+      "title": "claude -p を呼び出して返答を少しずつ受け取る処理を作る",
+      "basis": ["P-06", "P-10"],
+      "description": "発言、会話の ID、新規か続きか、指示文、モデル名、MCP の設定を受け取り、claude -p を子プロセスで起動する。発言は標準入力で渡し、シェルは通さない。起動フォルダは local/ の下の専用の空フォルダにする。引数は --tools \"\"、--strict-mcp-config、--mcp-config、--allowedTools（載せた機能のツールだけ）、--permission-mode dontAsk、--setting-sources \"\"、--disable-slash-commands、--system-prompt、--output-format stream-json、--verbose、--include-partial-messages と、新規なら --session-id、続きなら --resume。環境変数の ANTHROPIC_API_KEY と ANTHROPIC_AUTH_TOKEN は外す。--bare はサブスクリプションのログインが使えないので使わない",
+      "verify": [
+        "偽の claude（テスト用の Node.js のスクリプト）で、返答の文字が届いた順に受け取れるテストがある",
+        "偽の claude が受け取った引数と環境変数を調べ、組み込みツールが外れ、2 つの環境変数が渡っていないことを確かめるテストがある",
+        "異常終了、時間切れ、claude が見つからない、結果がエラー、のそれぞれで、子プロセスを残さずにエラーを返すテストがある",
+        "pnpm check と pnpm build が通る"
+      ],
+      "outOfScope": [
+        "本物の claude を使う試験（所有者が PC で行う）",
+        "会話の ID の管理",
+        "ログイン情報の読み取り"
+      ],
+      "status": "todo",
+      "pr": null,
+      "blockedReason": null
+    },
+    {
+      "id": "W-006",
+      "title": "会話を 1 日ごとに区切り、記録を保存する",
+      "basis": ["P-09", "P-11"],
+      "description": "今日の会話の ID を返し、PC の時刻で日付が変わった後の最初の発言では新しい ID を作る。発言と返答を local/conversations/ に日付ごとの JSONL で追記し、今日の記録を読み出せるようにする。返答に失敗した最初の発言の ID は続きとして使わない。Claude Code が自分で残す記録ファイルは読まない",
+      "verify": [
+        "同じ日は同じ ID、日付が変わると新しい ID になるテストがある（時刻は外から渡す）",
+        "作り直しても（サーバーの再起動に当たる）今日の会話を続けられるテストがある",
+        "最初の返答が失敗した後の発言が、新しい会話として始まるテストがある",
+        "pnpm check と pnpm build が通る"
+      ],
+      "outOfScope": ["過去の会話の検索や一覧", "記録の自動削除"],
+      "status": "todo",
+      "pr": null,
+      "blockedReason": null
+    },
+    {
+      "id": "W-007",
+      "title": "チャット用のサーバーを作る",
+      "basis": ["P-05", "P-12"],
+      "description": "Node.js の標準の http で、画面のファイルの配信、発言を受けて返答を少しずつ返す API、今日の会話の記録を返す API を作り、W-003〜W-006 をつなぐ。起動ファイルは src/server/main.ts（pnpm start で動く）。127.0.0.1 だけで待ち受け、Host か Origin が自分の画面と違う要求は断る。返答を作っている間の次の発言は受け付けず、返答中だと返す",
+      "verify": [
+        "偽の claude で、発言から返答までが API を通して届くテストがある",
+        "ほかの Origin と、知らない Host の要求が断られるテストがある",
+        "返答中の 2 つ目の発言が断られ、失敗した後は次の発言を送れるテストがある",
+        "公開するフォルダの外のファイルを取り出せないテストがある",
+        "pnpm check と pnpm build が通る"
+      ],
+      "outOfScope": [
+        "チャット画面の見た目",
+        "スマホなど別の端末からの接続",
+        "Web フレームワークの追加"
+      ],
+      "status": "todo",
+      "pr": null,
+      "blockedReason": null
+    },
+    {
+      "id": "W-008",
+      "title": "チャット画面を作る",
+      "basis": ["P-04"],
+      "description": "HTML、CSS、TypeScript だけで、会話の一覧、入力欄、送信ボタンのある 1 画面を作る。返答は届いた分から表示し、開き直すと今日の会話が出る。返答待ちとエラーを表示する。PC とスマホの幅の両方で使える配置にする。日本語の変換を確定する Enter では送信しない",
+      "verify": [
+        "返答の文字は HTML として解釈せず、文字のまま表示することを確かめるテストがある",
+        "返答を順に受け取って表示内容を組み立てる処理と、変換中の Enter で送信しない判定のテストがある",
+        "pnpm start の後、画面のファイルが取得できる",
+        "pnpm check と pnpm build が通る"
+      ],
+      "outOfScope": [
+        "キャラクターの画像",
+        "画面用のフレームワークやブラウザ試験の依存の追加",
+        "スマホの実機からの接続"
+      ],
+      "status": "todo",
+      "pr": null,
+      "blockedReason": null
+    },
+    {
+      "id": "W-009",
+      "title": "キャラクターの名前と口調を返答と画面に反映する",
+      "basis": ["S-05", "P-09"],
+      "description": "設定のキャラクターの名前と口調、載せた機能の指示文、今日の日付から、秘書への指示文（--system-prompt）を組み立てる。画面にはキャラクターの名前と、名前の 1 文字目を使った仮のアイコンを出す",
+      "verify": [
+        "設定の名前、口調、載せた機能の指示文が入り、載せていない機能の指示文が入らないテストがある",
+        "名前を変えると画面に渡る名前も変わるテストがある",
+        "pnpm check と pnpm build が通る"
+      ],
+      "outOfScope": [
+        "キャラクターの画像（用意の仕方と権利が未決）",
+        "複数のキャラクター"
+      ],
+      "status": "todo",
+      "pr": null,
+      "blockedReason": null
+    },
+    {
+      "id": "W-010",
+      "title": "ローカル LLM（Ollama）を呼び出す処理を作る",
+      "basis": ["P-06"],
+      "description": "同じ PC の Ollama の API に、指示文と入力を渡して返答の文を受け取る処理を、Node.js の標準の fetch で作る。接続先とモデル名は設定に書けるようにし、見本にも足す。決まった時刻に動く機能（S-03、S-04）が後で使う",
+      "verify": [
+        "偽の Ollama のサーバーで、返答を受け取れるテストがある",
+        "つながらない、時間切れ、モデルが無い、のそれぞれで、原因が分かるエラーになるテストがある",
+        "pnpm check と pnpm build が通る"
+      ],
+      "outOfScope": [
+        "決まった時刻に動かす仕組み",
+        "チャットの返答をローカル LLM で作ること",
+        "本物の Ollama を使う試験（所有者が PC で行う）"
+      ],
+      "status": "todo",
+      "pr": null,
+      "blockedReason": null
     }
   ]
 }
