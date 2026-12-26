@@ -1,0 +1,67 @@
+import { readFile } from "node:fs/promises";
+import { z } from "zod";
+import type { Feature } from "./features/feature.js";
+
+export const secretaryConfigSchema = z.strictObject({
+  /** 使う機能の名前と、機能ごとの設定 */
+  features: z.record(z.string(), z.record(z.string(), z.unknown())),
+  character: z.strictObject({
+    name: z.string().min(1),
+    tone: z.string().min(1),
+  }),
+  model: z.string().min(1),
+});
+
+export type SecretaryConfig = z.infer<typeof secretaryConfigSchema>;
+
+export class ConfigError extends Error {
+  override name = "ConfigError";
+}
+
+/** 設定ファイルを読んで検査する。 */
+export async function loadConfig(path: string): Promise<SecretaryConfig> {
+  let text: string;
+  try {
+    text = await readFile(path, "utf8");
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") {
+      throw new ConfigError(
+        `設定ファイルが見つかりません: ${path}。examples/secretary.json を local/secretary.json にコピーして、自分用に書き換えてください`,
+      );
+    }
+    throw new ConfigError(`設定ファイルを読めません: ${path}（${String(e)}）`);
+  }
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch (e) {
+    throw new ConfigError(
+      `設定ファイルの JSON が壊れています: ${path}（${String(e)}）。カンマや引用符を確かめて直してください`,
+    );
+  }
+  const parsed = secretaryConfigSchema.safeParse(json);
+  if (!parsed.success) {
+    const detail = parsed.error.issues
+      .map((i) => `${i.path.join(".") || "(最上位)"}: ${i.message}`)
+      .join("; ");
+    throw new ConfigError(
+      `設定の内容が正しくありません: ${path}。${detail}。examples/secretary.json の形に合わせて直してください`,
+    );
+  }
+  return parsed.data;
+}
+
+/** 設定に名前を書いた機能だけを返す。知らない名前があればエラーにする。 */
+export function selectFeatures(
+  config: SecretaryConfig,
+  available: readonly Feature[],
+): Feature[] {
+  const byName = new Map(available.map((f) => [f.name, f]));
+  const unknown = Object.keys(config.features).filter((n) => !byName.has(n));
+  if (unknown.length > 0) {
+    throw new ConfigError(
+      `知らない機能名が設定にあります: ${unknown.join(", ")}。使える機能: ${[...byName.keys()].join(", ") || "(なし)"}。名前の綴りを直すか、設定から消してください`,
+    );
+  }
+  return Object.keys(config.features).flatMap((n) => byName.get(n) ?? []);
+}
