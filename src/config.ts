@@ -34,9 +34,21 @@ export async function loadConfig(path: string): Promise<SecretaryConfig> {
   let json: unknown;
   try {
     json = JSON.parse(text);
-  } catch (e) {
+  } catch {
     throw new ConfigError(
-      `設定ファイルの JSON が壊れています: ${path}（${String(e)}）。カンマや引用符を確かめて直してください`,
+      `設定ファイルの JSON が壊れています: ${path}。カンマや引用符を確かめて直してください`,
+    );
+  }
+  if (
+    typeof json === "object" &&
+    json !== null &&
+    "features" in json &&
+    typeof json.features === "object" &&
+    json.features !== null &&
+    Object.hasOwn(json.features, "__proto__")
+  ) {
+    throw new ConfigError(
+      `設定の内容が正しくありません: ${path}。features.__proto__: この名前は機能名に使えません。設定から消してください`,
     );
   }
   const parsed = secretaryConfigSchema.safeParse(json);

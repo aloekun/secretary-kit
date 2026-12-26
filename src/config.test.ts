@@ -67,6 +67,18 @@ describe("loadConfig", () => {
     await expect(loadConfig(p)).rejects.toThrow(/model/);
   });
 
+  it("予約キー __proto__ の機能名は断る", async () => {
+    const p = await writeTmp(
+      `{"features":{"__proto__":{}},"character":{"name":"A","tone":"丁寧"},"model":"sonnet"}`,
+    );
+    await expect(loadConfig(p)).rejects.toThrow(/__proto__/);
+  });
+
+  it("JSON のエラーに設定の中身を含めない", async () => {
+    const p = await writeTmp(`{"secret-value-xyz": ,}`);
+    await expect(loadConfig(p)).rejects.not.toThrow(/secret-value-xyz/);
+  });
+
   it("見本が検査を通る", async () => {
     const config = await loadConfig("examples/secretary.json");
     expect(config.character.name).not.toBe("");
