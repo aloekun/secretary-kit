@@ -117,6 +117,7 @@ export async function* streamClaude(
   });
   const closed = new Promise<number | null>((resolve) => {
     child.on("close", (code) => {
+      clearTimeout(timer);
       resolve(code);
     });
   });

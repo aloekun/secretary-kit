@@ -11,7 +11,7 @@ let fake: string;
 const FAKE = `
 import { writeFileSync } from "node:fs";
 const mode = process.argv[2];
-writeFileSync(process.argv[3], JSON.stringify({ args: process.argv.slice(4), env: process.env, cwd: process.cwd(), pid: process.pid }));
+writeFileSync(process.argv[3], JSON.stringify({ args: process.argv.slice(4), env: Object.fromEntries(["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"].filter((k) => k in process.env).map((k) => [k, "set"])), cwd: process.cwd(), pid: process.pid }));
 let input = "";
 process.stdin.on("data", (d) => (input += d));
 process.stdin.on("end", () => {
@@ -130,6 +130,15 @@ describe("streamClaude", () => {
       /止めました/,
     );
     expect(Date.now() - start).toBeLessThan(5000);
+  });
+
+  it("正常に終わった後、受け取る側が期限より遅れて読んでもエラーにしない", async () => {
+    const out: string[] = [];
+    for await (const t of streamClaude(opts("ok", { timeoutMs: 300 }))) {
+      out.push(t);
+      if (out.length === 1) await new Promise((r) => setTimeout(r, 700));
+    }
+    expect(out).toEqual(["こん", "にちは やあ"]);
   });
 
   it("受け取る側が途中でやめても子プロセスを残さない", async () => {
