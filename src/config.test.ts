@@ -75,8 +75,11 @@ describe("loadConfig", () => {
   });
 
   it("JSON のエラーに設定の中身を含めない", async () => {
-    const p = await writeTmp(`{"secret-value-xyz": ,}`);
-    await expect(loadConfig(p)).rejects.not.toThrow(/secret-value-xyz/);
+    // Node の例外文に全体が載る短さにする。長いと途中で切られ、漏れても気づけない
+    const p = await writeTmp(`{"k": himitsu}`);
+    const error: unknown = await loadConfig(p).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ConfigError);
+    expect(String(error)).not.toContain("himitsu");
   });
 
   it("見本が検査を通る", async () => {
