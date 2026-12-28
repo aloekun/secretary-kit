@@ -68,7 +68,7 @@
       ],
       "outOfScope": ["claude -p の起動", "HTTP の MCP サーバー"],
       "status": "in_progress",
-      "pr": null,
+      "pr": 42,
       "blockedReason": null
     },
     {
