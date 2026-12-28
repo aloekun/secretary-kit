@@ -87,8 +87,8 @@
         "会話の ID の管理",
         "ログイン情報の読み取り"
       ],
-      "status": "todo",
-      "pr": null,
+      "status": "done",
+      "pr": 39,
       "blockedReason": null
     },
     {
