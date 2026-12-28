@@ -52,8 +52,8 @@
         "実際の機能（買い物リストなど）",
         "ツールを Claude Code に渡す処理"
       ],
-      "status": "todo",
-      "pr": null,
+      "status": "done",
+      "pr": 38,
       "blockedReason": null
     },
     {
