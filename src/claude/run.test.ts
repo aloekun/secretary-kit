@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { ClaudeRunError, streamClaude, type ClaudeRunOptions } from "./run.js";
 
 let dir: string;
@@ -74,8 +74,8 @@ describe("streamClaude", () => {
   });
 
   it("組み込みツールを外し、続きでも指示文を渡し、API キーを渡さない", async () => {
-    process.env["ANTHROPIC_API_KEY"] = "k";
-    process.env["ANTHROPIC_AUTH_TOKEN"] = "t";
+    vi.stubEnv("ANTHROPIC_API_KEY", "k");
+    vi.stubEnv("ANTHROPIC_AUTH_TOKEN", "t");
     try {
       for (const mode of ["new", "resume"] as const) {
         const o = opts("ok", { mode });
@@ -103,8 +103,7 @@ describe("streamClaude", () => {
         expect(d.cwd).toContain("work");
       }
     } finally {
-      delete process.env["ANTHROPIC_API_KEY"];
-      delete process.env["ANTHROPIC_AUTH_TOKEN"];
+      vi.unstubAllEnvs();
     }
   });
 
