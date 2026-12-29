@@ -67,8 +67,8 @@
         "pnpm check と pnpm build が通る"
       ],
       "outOfScope": ["claude -p の起動", "HTTP の MCP サーバー"],
-      "status": "todo",
-      "pr": null,
+      "status": "done",
+      "pr": 42,
       "blockedReason": null
     },
     {
