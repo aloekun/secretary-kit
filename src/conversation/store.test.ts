@@ -26,15 +26,25 @@ describe("会話の区切り", () => {
     const clock = { t: new Date(2026, 11, 29, 9, 0) };
     const s = make(clock);
     const first = await s.nextTurn();
-    expect(first).toEqual({ sessionId: "id-1", mode: "new" });
-    await s.append(first.sessionId, "user", "こんにちは");
-    await s.append(first.sessionId, "assistant", "はい");
+    expect(first).toEqual({
+      sessionId: "id-1",
+      mode: "new",
+      day: "2026-12-29",
+    });
+    await s.append(first, "user", "こんにちは");
+    await s.append(first, "assistant", "はい");
 
     clock.t = new Date(2026, 11, 29, 23, 59);
-    expect(await s.nextTurn()).toEqual({ sessionId: "id-1", mode: "resume" });
+    expect(await s.nextTurn()).toMatchObject({
+      sessionId: "id-1",
+      mode: "resume",
+    });
 
     clock.t = new Date(2026, 11, 30, 0, 1);
-    expect(await s.nextTurn()).toEqual({ sessionId: "id-2", mode: "new" });
+    expect(await s.nextTurn()).toMatchObject({
+      sessionId: "id-2",
+      mode: "new",
+    });
     expect(await s.readToday()).toEqual([]);
   });
 
@@ -42,11 +52,14 @@ describe("会話の区切り", () => {
     const clock = { t: new Date(2026, 11, 29, 9, 0) };
     const a = make(clock);
     const turn = await a.nextTurn();
-    await a.append(turn.sessionId, "user", "牛乳を買う");
-    await a.append(turn.sessionId, "assistant", "足しました");
+    await a.append(turn, "user", "牛乳を買う");
+    await a.append(turn, "assistant", "足しました");
 
     const b = make(clock);
-    expect(await b.nextTurn()).toEqual({ sessionId: "id-1", mode: "resume" });
+    expect(await b.nextTurn()).toMatchObject({
+      sessionId: "id-1",
+      mode: "resume",
+    });
     const records = await b.readToday();
     expect(records.map((r) => [r.role, r.text])).toEqual([
       ["user", "牛乳を買う"],
@@ -63,23 +76,48 @@ describe("会話の区切り", () => {
     const clock = { t: new Date(2026, 11, 29, 9, 0) };
     const s = make(clock);
     const first = await s.nextTurn();
-    await s.append(first.sessionId, "user", "失敗する発言");
+    await s.append(first, "user", "失敗する発言");
 
     const second = await s.nextTurn();
-    expect(second).toEqual({ sessionId: "id-2", mode: "new" });
-    await s.append(second.sessionId, "user", "もう一度");
-    await s.append(second.sessionId, "assistant", "返答");
-    expect(await s.nextTurn()).toEqual({ sessionId: "id-2", mode: "resume" });
+    expect(second).toMatchObject({ sessionId: "id-2", mode: "new" });
+    await s.append(second, "user", "もう一度");
+    await s.append(second, "assistant", "返答");
+    expect(await s.nextTurn()).toMatchObject({
+      sessionId: "id-2",
+      mode: "resume",
+    });
   });
 
   it("成功した会話の後の返答の失敗では、その会話を続ける", async () => {
     const clock = { t: new Date(2026, 11, 29, 9, 0) };
     const s = make(clock);
     const t = await s.nextTurn();
-    await s.append(t.sessionId, "user", "1");
-    await s.append(t.sessionId, "assistant", "a");
-    await s.append(t.sessionId, "user", "2");
-    expect(await s.nextTurn()).toEqual({ sessionId: "id-1", mode: "resume" });
+    await s.append(t, "user", "1");
+    await s.append(t, "assistant", "a");
+    await s.append(t, "user", "2");
+    expect(await s.nextTurn()).toMatchObject({
+      sessionId: "id-1",
+      mode: "resume",
+    });
+  });
+
+  it("返答が日をまたいで返っても、発言と同じ日に書き、翌日は新しい会話になる", async () => {
+    const clock = { t: new Date(2026, 11, 29, 23, 59) };
+    const s = make(clock);
+    const turn = await s.nextTurn();
+    await s.append(turn, "user", "夜の発言");
+    clock.t = new Date(2026, 11, 30, 0, 1);
+    await s.append(turn, "assistant", "遅い返答");
+    expect(await s.readToday()).toEqual([]);
+    expect(await s.nextTurn()).toMatchObject({
+      sessionId: "id-2",
+      mode: "new",
+    });
+    clock.t = new Date(2026, 11, 29, 23, 59);
+    expect((await s.readToday()).map((r) => r.role)).toEqual([
+      "user",
+      "assistant",
+    ]);
   });
 
   it("記録が壊れているときは、行を示すエラーにする", async () => {

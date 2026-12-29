@@ -21,7 +21,12 @@ export type ConversationStoreOptions = {
   newId?: () => string;
 };
 
-export type ConversationTurn = { sessionId: string; mode: "new" | "resume" };
+/** day は発言を受けた日。返答が日をまたいで返っても、同じ日のファイルに書くために持ち回る */
+export type ConversationTurn = {
+  sessionId: string;
+  mode: "new" | "resume";
+  day: string;
+};
 
 /** PC の時刻での日付（YYYY-MM-DD） */
 export function localDate(d: Date): string {
@@ -37,7 +42,8 @@ export function localDate(d: Date): string {
 export function createConversationStore(o: ConversationStoreOptions) {
   const now = o.now ?? (() => new Date());
   const newId = o.newId ?? randomUUID;
-  const file = () => join(o.dir, `${localDate(now())}.jsonl`);
+  const fileOf = (day: string) => join(o.dir, `${day}.jsonl`);
+  const file = () => fileOf(localDate(now()));
 
   async function readToday(): Promise<ConversationRecord[]> {
     let text: string;
@@ -65,23 +71,28 @@ export function createConversationStore(o: ConversationStoreOptions) {
   async function nextTurn(): Promise<ConversationTurn> {
     const records = await readToday();
     const answered = records.findLast((r) => r.role === "assistant");
-    if (answered) return { sessionId: answered.sessionId, mode: "resume" };
-    return { sessionId: newId(), mode: "new" };
+    if (answered)
+      return {
+        sessionId: answered.sessionId,
+        mode: "resume",
+        day: localDate(now()),
+      };
+    return { sessionId: newId(), mode: "new", day: localDate(now()) };
   }
 
   async function append(
-    sessionId: string,
+    turn: ConversationTurn,
     role: "user" | "assistant",
     text: string,
   ): Promise<void> {
     await mkdir(o.dir, { recursive: true });
     const rec: ConversationRecord = {
       at: now().toISOString(),
-      sessionId,
+      sessionId: turn.sessionId,
       role,
       text,
     };
-    await appendFile(file(), `${JSON.stringify(rec)}\n`, "utf8");
+    await appendFile(fileOf(turn.day), `${JSON.stringify(rec)}\n`, "utf8");
   }
 
   return { nextTurn, append, readToday };
