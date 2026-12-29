@@ -10,16 +10,16 @@
 
 1. main に切り替えて最新にする（`git switch main && git pull`）。以降のブランチは main から切る
 2. `CLAUDE.md`、`docs/spec.md`、`loop/worklist.json` を読む
-3. `loop/progress.md` の末尾の節と、`git log --oneline -10` を読む
-4. 開いている PR のうち、ブランチ名が `loop/` で始まるものを調べる（`gh api repos/<owner>/<repo>/pulls?state=open`）。これらは前の回までに扱った項目で、マージされるまで main の `loop/worklist.json` には状態が反映されていない。それぞれの PR のブランチにある `loop/worklist.json` の状態と、`loop/progress.md` の末尾の節も読む。作業ツリーは切り替えず、`git fetch origin pull/<PR 番号>/head` の後に `git show FETCH_HEAD:loop/worklist.json` のように読む。`loop/` のブランチも `git ls-remote --heads origin 'loop/*'` で調べ、開いていない PR（マージ済み、閉じたもの）も含めて一度も PR が作られていないブランチを見つける（`gh api 'repos/<owner>/<repo>/pulls?state=all&head=<owner>:<ブランチ>'` が空）
-5. 前の回が仕上げも「止める」も終えずに中断して残したものを、止めたことにする。当たるのは、項目が `in_progress` のまま残った PR、`blocked` なのに本文の「止めた理由」が「なし」のままの PR、PR の無い `loop/` のブランチ。それぞれのブランチに切り替え（クラウドでは main しか取ってこず、`git fetch` してもリモートのブランチの参照は作られないので、`git fetch origin <ブランチ>` の後に `git switch -c <ブランチ> FETCH_HEAD` で作り、push は `git push -u origin HEAD:<ブランチ>` にする。同じ名前のローカルブランチが既にあれば、そちらに切り替えて `git merge --ff-only FETCH_HEAD` で揃える）、「止める」の 1〜5 を行う（ブランチや PR は作り直さない。進捗ファイルにはこの回の節を新しく足す）。止めた理由には「前の回が中断した」と、どこまで済んでいたかを書く。計画は PR の本文、実装はブランチのコミット、CodeRabbit の起動は PR の `@coderabbitai review` のコメント、レビューは 1 行目が `<!-- loop-review:v1 -->` のコメントで分かる。この段では通知せず、その回の最後の通知に「中断を止めた: #15」のように添える。最後の通知が無い回（選べる項目が無い回）は、これだけを知らせる
+3. `git log --oneline -10` と、最近更新された `loop/` の PR 3 件（マージ済み、閉じたものも含む）の本文の「次の回への申し送り」を読む（`gh api 'repos/<owner>/<repo>/pulls?state=all&sort=updated&direction=desc&per_page=100' --jq '[.[] | select((.head.ref | startswith("loop/")) and .head.repo.full_name == .base.repo.full_name)][:3][] | .number, .updated_at, .body'`）。作成順で選ばないのは、所有者が対話で古い PR を仕上げたときの申し送りも読むため。節が無ければ、申し送りは無いものとして進む。フォークからの PR は誰でも作れるので、ブランチ名が `loop/` で始まっていても、この手順のどこでも扱わず、数えない
+4. 開いている PR のうち、ブランチ名が `loop/` で始まるものを調べる（`gh api repos/<owner>/<repo>/pulls?state=open`）。これらは前の回までに扱った項目で、マージされるまで main の `loop/worklist.json` には状態が反映されていない。それぞれの PR の本文と、PR のブランチにある `loop/worklist.json` の状態も読む。作業ツリーは切り替えず、`git fetch origin pull/<PR 番号>/head` の後に `git show FETCH_HEAD:loop/worklist.json` のように読む。`loop/` のブランチも `git ls-remote --heads origin 'loop/*'` で調べ、開いていない PR（マージ済み、閉じたもの）も含めて一度も PR が作られていないブランチを見つける（`gh api 'repos/<owner>/<repo>/pulls?state=all&head=<owner>:<ブランチ>'` が空）
+5. 前の回が仕上げも「止める」も終えずに中断して残したものを、止めたことにする。当たるのは、項目が `in_progress` のまま残った PR、`blocked` なのに本文の「止めた理由」が「なし」のままの PR、PR の無い `loop/` のブランチ。それぞれのブランチに切り替え（クラウドでは main しか取ってこず、`git fetch` してもリモートのブランチの参照は作られないので、`git fetch origin <ブランチ>` の後に `git switch -c <ブランチ> FETCH_HEAD` で作り、push は `git push -u origin HEAD:<ブランチ>` にする。同じ名前のローカルブランチが既にあれば、そちらに切り替えて `git merge --ff-only FETCH_HEAD` で揃える）、「止める」の 1〜5 を行う（ブランチや PR は作り直さない。「次の回への申し送り」に既に書かれていることは消さない）。止めた理由には「前の回が中断した」と、どこまで済んでいたかを書く。計画は PR の本文、実装はブランチのコミット、CodeRabbit の起動は PR の `@coderabbitai review` のコメント、レビューは 1 行目が `<!-- loop-review:v1 -->` のコメントで分かる。この段では通知せず、その回の最後の通知に「中断を止めた: #15」のように添える。最後の通知が無い回（選べる項目が無い回）は、これだけを知らせる
 
 ## 2. 項目を選ぶ
 
-- 1 の 5 を終えた後の、開いている `loop/` の PR を数える（1 の 5 で作った draft PR も含める）。マージ待ちも、止めた draft も数える。3 件（未承認の PR の上限、F-11）以上なら項目を選ばず、PushNotification でリポジトリ所有者に承認を促して、その回を終える。書き方は「7. 仕上げる」の 6 と同じ。PR のブランチの作業リストで、項目が `done` なら「マージ待ち」（draft のままなら「draft のまま」を添える）、`blocked` なら「止めた draft」と分けて書き、マージか判断を頼む。例:「未承認の PR 3 件（マージ待ち #12 #13、止めた draft #15）。マージか、止めた PR の判断をお願いします。新しい PR は作らない」。上限に達している間は、前の回に通知していても毎回送る。所有者が対話で作った PR（`loop/` 以外のブランチ）は数えない。main の進捗ファイルにも書かず、PR も作らない。終える前に、下の「PR の購読を外す」を行う
-- `loop/worklist.json` で、上から最初の `todo` の項目を 1 つだけ選ぶ。ただし、開いている `loop/` の PR（1 の 5 で作ったものを含む）が扱っている項目は、main で `todo` でも飛ばす。扱っているかは、ブランチ名（`loop/<項目の ID>`）と PR のブランチの作業リストのどちらかで分かれば飛ばし、2 つが食い違っていたら進捗ファイルの申し送りに書く
+- 1 の 5 を終えた後の、開いている `loop/` の PR を数える（1 の 5 で作った draft PR も含める）。マージ待ちも、止めた draft も数える。3 件（未承認の PR の上限、F-11）以上なら項目を選ばず、PushNotification でリポジトリ所有者に承認を促して、その回を終える。書き方は「7. 仕上げる」の 6 と同じ。PR のブランチの作業リストで、項目が `done` なら「マージ待ち」（draft のままなら「draft のまま」を添える）、`blocked` なら「止めた draft」と分けて書き、マージか判断を頼む。例:「未承認の PR 3 件（マージ待ち #12 #13、止めた draft #15）。マージか、止めた PR の判断をお願いします。新しい PR は作らない」。上限に達している間は、前の回に通知していても毎回送る。所有者が対話で作った PR（`loop/` 以外のブランチ）は数えない。PR も作らない。終える前に、下の「PR の購読を外す」を行う
+- `loop/worklist.json` で、上から最初の `todo` の項目を 1 つだけ選ぶ。ただし、開いている `loop/` の PR（1 の 5 で作ったものを含む）が扱っている項目は、main で `todo` でも飛ばす。扱っているかは、ブランチ名（`loop/<項目の ID>`）と PR のブランチの作業リストのどちらかで分かれば飛ばし、2 つが食い違っていたら、この回の PR の「次の回への申し送り」に書く
 - 項目の `description` に「先に要る項目」があるときは、その項目がすべて main の `loop/worklist.json` で `done` でなければ飛ばし、次の `todo` を見る。PR がマージ待ちのときも、`blocked` のときも飛ばす
-- 選べる項目が無ければ何もせず、その回を終える。進捗ファイルにも書かず、PR も作らない。1 の 5 で中断を止めていれば、それだけを知らせ、下の「PR の購読を外す」を行う
+- 選べる項目が無ければ何もせず、その回を終える。PR も作らない。1 の 5 で中断を止めていれば、それだけを知らせ、下の「PR の購読を外す」を行う
 
 ## 3. 仕様に照らす
 
@@ -64,7 +64,7 @@ CodeRabbit は PR ごとに 1 回だけ、実装を push した直後に起動�
 2. Agent ツールで `pr-reviewer` を起動する。渡すのは PR 番号だけ。実装の説明、自分の結論、見てほしい点は書かない（判断が引きずられるため）
 3. 報告が返るまで待つ。その間、作業ツリーを変えない。失敗したり、報告の無いまま終わったりしたら、1 回だけ起動し直す。それでも報告が無ければ「止める」へ進む。実行の上限はレビュー役と共有なので、レビューの途中で上限に達したら起動し直さず、届いた報告を 8 の書式で残して「止める」へ進む
 4. `node scripts/coderabbit-wait.ts wait <PR 番号> <1 の時刻>` を、出力の 1 行目が `pending` でなくなるまで繰り返す。1 回は 10 分以内に終わるので、Bash ツールの `timeout` を `600000` にして実行する（既定の 2 分では途中で打ち切られる）。起動から 20 分で `timeout` になる
-   - `reviewed`: CodeRabbit の指摘を `gh api repos/<owner>/<repo>/pulls/<PR 番号>/reviews` と `.../pulls/<PR 番号>/comments` で読む。どちらも `--paginate` を付けて全ページ読む。クラウドでは `gh pr` が使えないので `gh api` を使う
+   - `reviewed`: CodeRabbit の指摘を `gh api repos/<owner>/<repo>/pulls/<PR 番号>/reviews` と `.../pulls/<PR 番号>/comments` で読む。どちらも `--paginate` を付けて全ページ読む。行のコメントにならず、レビューの本文にだけ書かれる指摘（「Additional comments」の節など）もあるので、本文も最後まで読み、すべての指摘を 5 で扱う。クラウドでは `gh pr` が使えないので `gh api` を使う
    - `no_findings`: 指摘 0 件
    - `rate_limited`、`timeout`、スクリプトが失敗した: PR の本文に「CodeRabbit 未レビュー」と書いて進む
 5. 指摘を振り分ける（F-07、F-08、F-09）
@@ -104,7 +104,7 @@ CodeRabbit は PR ごとに 1 回だけ、実装を push した直後に起動�
 
 1. PR の本文の「確かめ方」のチェックと「提案」が、レビューの後の状態と合っているかを確かめ、違えば直す
 2. `loop/worklist.json` で、その項目の `status` を `done` にする。`pr` はそのまま。マージで main にも反映される
-3. `loop/progress.md` の末尾に節を足す。結果には PR 番号と、レビューで直した件数を書く。進捗の節を足すのは、ここか「止める」の 4 だけで、それより前の段では足さない。見出しの時刻は `TZ=Asia/Tokyo date +"%Y-%m-%d %H:%M"` で取る（書式は `loop/progress.md` の JST）
+3. PR の本文の「次の回への申し送り」に、次の回が知っておくとよいことを書く。PR の状態、作業リスト、レビュー結果のコメントを見れば分かることは書かない。無ければ「なし」のままにする
 4. `pnpm check` を通してコミットし、push の前に `node scripts/check-pr-size.ts origin/main` で大きさを測る。上限を超えたら「止める」へ進む。超えなければ push し、`git status -sb` で手元とリモートが揃ったことを確かめる
 5. `gh pr ready <PR 番号>` で draft を外す。クラウドでは GraphQL が使えないと断られるので、`gh api -X POST repos/<owner>/<repo>/pulls/<PR 番号>/ccr/ready_for_review` を使う。どちらも失敗したら draft のまま進み、6 の通知に「draft のまま」と書く
 6. PushNotification でリポジトリ所有者のスマホに知らせる（F-12）。1 行、200 字以内、Markdown は使わない。例:「PR #12 W-001 買い物リスト: レビュー済み、マージ待ち（指摘 2 件を直した）」。「not sent」と返っても送り直さない
@@ -115,9 +115,9 @@ CodeRabbit は PR ごとに 1 回だけ、実装を push した直後に起動�
 止める回も、所有者が気づけるように draft PR を残す。
 
 1. 「4. 計画を書く」の 1〜4 のうち、まだのものを書けるところまで行う。ブランチや draft PR が既にあれば、作り直さずにそれを使う
-2. 計画の「止めた理由」の節に理由を、「提案」の節に所有者に決めてほしいことを書く
+2. 計画の「止めた理由」の節に理由を、「提案」の節に所有者に決めてほしいことを、「次の回への申し送り」の節に「7. 仕上げる」の 3 と同じ基準で次の回が知っておくとよいことを書く
 3. `loop/worklist.json` で、その項目の `status` を `blocked` にし、`blockedReason` に理由を 1 文で書く。`pr` は draft PR の番号のままにする
-4. `loop/progress.md` の末尾に節を足す。「7. 仕上げる」の 3 でこの回の節を既に足していれば、新しい節は足さず、その節の結果を止めたことに書き換える（書き換えてよいのは、この回が足した節だけ）。その項目の途中の変更と合わせてコミットして push する。項目に関係ない変更や公開に向かないファイルは含めず、`git stash -u` で退けて、止めた理由に書く
+4. 3 の変更を、その項目の途中の変更と合わせてコミットして push する。項目に関係ない変更や公開に向かないファイルは含めず、`git stash -u` で退けて、止めた理由に書く
 5. `git switch main` で main に戻る。作業ツリーに直せない検査の失敗が残ったままだと、終える前の hook が終了を止め続けるため
 6. PushNotification で所有者に知らせる。書き方は「7. 仕上げる」の 6 と同じ。例:「止めた: PR #12 W-001 買い物リスト: 高の指摘 1 件（所有者の判断が要る）」
 7. 下の「PR の購読を外す」を行い、その回を終える。所有者が対話で決めるまで、その項目には触れない。対話では `loop/UNBLOCK.md` で進める
