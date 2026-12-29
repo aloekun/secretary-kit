@@ -46,22 +46,24 @@ export function createConversationStore(o: ConversationStoreOptions) {
   const file = () => fileOf(localDate(now()));
 
   async function readToday(): Promise<ConversationRecord[]> {
+    const path = file();
     let text: string;
     try {
-      text = await readFile(file(), "utf8");
+      text = await readFile(path, "utf8");
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code === "ENOENT") return [];
       throw e;
     }
     return text
       .split("\n")
-      .filter((line) => line.trim() !== "")
-      .map((line, i) => {
+      .map((line, i) => ({ line, no: i + 1 }))
+      .filter(({ line }) => line.trim() !== "")
+      .map(({ line, no }) => {
         try {
           return recordSchema.parse(JSON.parse(line));
         } catch {
           throw new Error(
-            `会話の記録 ${file()} の ${String(i + 1)} 行目が壊れています。その行を直すか、ファイルを退けてください（記録は消さずに残します）`,
+            `会話の記録 ${path} の ${String(no)} 行目が壊れています。その行を直すか、ファイルを退けてください（記録は消さずに残します）`,
           );
         }
       });

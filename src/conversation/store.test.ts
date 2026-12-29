@@ -131,5 +131,11 @@ describe("会話の区切り", () => {
       "utf8",
     );
     await expect(s.nextTurn()).rejects.toThrow("1 行目が壊れています");
+    await writeFile(
+      join(dir, `${localDate(clock.t)}.jsonl`),
+      "\n{broken\n",
+      "utf8",
+    );
+    await expect(s.nextTurn()).rejects.toThrow("2 行目が壊れています");
   });
 });
