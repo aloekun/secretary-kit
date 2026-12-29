@@ -104,7 +104,7 @@
       ],
       "outOfScope": ["過去の会話の検索や一覧", "記録の自動削除"],
       "status": "in_progress",
-      "pr": null,
+      "pr": 43,
       "blockedReason": null
     },
     {
