@@ -97,6 +97,7 @@ describe("loadConfig", () => {
   it("見本が検査を通る", async () => {
     const config = await loadConfig("examples/secretary.json");
     expect(config.character.name).not.toBe("");
+    expect(config.ollama).toBeDefined();
     expect(config.ollama?.model).not.toBe("");
   });
 });

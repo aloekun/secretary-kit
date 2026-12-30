@@ -16,6 +16,16 @@ export class OllamaError extends Error {
   override name = "OllamaError";
 }
 
+function isTimeout(e: unknown): boolean {
+  return e instanceof Error && e.name === "TimeoutError";
+}
+
+function timeoutError(o: OllamaOptions): OllamaError {
+  return new OllamaError(
+    `Ollama の返事が ${String(o.timeoutMs)} ミリ秒以内に来ませんでした: ${o.baseUrl}。モデルの読み込みに時間がかかっているか、PC の負荷が高い可能性があります。しばらく待って、もう一度試してください`,
+  );
+}
+
 const responseSchema = z.object({ response: z.string() });
 
 /** Ollama の /api/generate に 1 回問い合わせ、返答の文を返す。 */
@@ -35,11 +45,7 @@ export async function generate(o: OllamaOptions): Promise<string> {
       signal: AbortSignal.timeout(o.timeoutMs),
     });
   } catch (e) {
-    if (e instanceof Error && e.name === "TimeoutError") {
-      throw new OllamaError(
-        `Ollama の返事が ${String(o.timeoutMs)} ミリ秒以内に来ませんでした: ${o.baseUrl}。モデルの読み込みに時間がかかっているか、PC の負荷が高い可能性があります。しばらく待って、もう一度試してください`,
-      );
-    }
+    if (isTimeout(e)) throw timeoutError(o);
     throw new OllamaError(
       `Ollama につながりません: ${o.baseUrl}。Ollama が起動しているか、設定の ollama.baseUrl が正しいかを確かめてください`,
     );
@@ -57,7 +63,8 @@ export async function generate(o: OllamaOptions): Promise<string> {
   let json: unknown;
   try {
     json = await res.json();
-  } catch {
+  } catch (e) {
+    if (isTimeout(e)) throw timeoutError(o);
     throw new OllamaError(
       `Ollama の返事を読めませんでした: ${o.baseUrl}。接続先が Ollama か確かめてください`,
     );

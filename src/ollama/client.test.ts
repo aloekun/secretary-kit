@@ -3,21 +3,22 @@ import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { generate, OllamaError } from "./client.js";
 
-let server: Server | undefined;
+let servers: Server[] = [];
 afterEach(async () => {
-  const s = server;
-  server = undefined;
-  if (s) {
+  const all = servers;
+  servers = [];
+  for (const s of all) {
     s.closeAllConnections();
-    await new Promise((r) => s.close(r));
+    if (s.listening) await new Promise((r) => s.close(r));
   }
 });
 
 async function start(
   handler: Parameters<typeof createServer>[1],
 ): Promise<string> {
-  server = createServer(handler);
-  await new Promise<void>((r) => server?.listen(0, "127.0.0.1", r));
+  const server = createServer(handler);
+  servers.push(server);
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   return `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
 }
 
@@ -44,7 +45,7 @@ describe("generate", () => {
 
   it("つながらないときは、起動と設定の確認を促すエラーになる", async () => {
     const baseUrl = await start(() => {});
-    await new Promise((r) => server?.close(r));
+    await new Promise((r) => servers.at(-1)?.close(r));
     await expect(generate({ ...base, baseUrl })).rejects.toThrow(
       /つながりません.*ollama\.baseUrl/,
     );
@@ -55,6 +56,16 @@ describe("generate", () => {
     await expect(generate({ ...base, baseUrl, timeoutMs: 50 })).rejects.toThrow(
       /50 ミリ秒以内/,
     );
+  });
+
+  it("本文の受信中に時間切れになっても、時間切れだと分かる", async () => {
+    const baseUrl = await start((_req, res) => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.write('{"response":');
+    });
+    await expect(
+      generate({ ...base, baseUrl, timeoutMs: 100 }),
+    ).rejects.toThrow(/100 ミリ秒以内/);
   });
 
   it("モデルが無いときは、入れ方が分かるエラーになる", async () => {
