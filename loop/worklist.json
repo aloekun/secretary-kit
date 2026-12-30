@@ -181,7 +181,7 @@
         "チャットの返答をローカル LLM で作ること",
         "本物の Ollama を使う試験（所有者が PC で行う）"
       ],
-      "status": "todo",
+      "status": "in_progress",
       "pr": null,
       "blockedReason": null
     },
