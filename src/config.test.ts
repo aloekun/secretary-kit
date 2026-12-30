@@ -82,8 +82,21 @@ describe("loadConfig", () => {
     expect(String(error)).not.toContain("himitsu");
   });
 
+  it("ollama は省略でき、接続先を省くと既定になり、モデル名が無いとエラーになる", async () => {
+    const mk = (ollama: unknown) =>
+      writeTmp(JSON.stringify({ ...base, features: {}, ollama }));
+    const ok = await loadConfig(await mk({ model: "m" }));
+    expect(ok.ollama?.baseUrl).toBe("http://127.0.0.1:11434");
+    const none = await writeTmp(JSON.stringify({ ...base, features: {} }));
+    expect((await loadConfig(none)).ollama).toBeUndefined();
+    await expect(loadConfig(await mk({ baseUrl: "x" }))).rejects.toThrow(
+      /ollama\.model/,
+    );
+  });
+
   it("見本が検査を通る", async () => {
     const config = await loadConfig("examples/secretary.json");
     expect(config.character.name).not.toBe("");
+    expect(config.ollama?.model).not.toBe("");
   });
 });
