@@ -103,8 +103,8 @@
         "pnpm check と pnpm build が通る"
       ],
       "outOfScope": ["過去の会話の検索や一覧", "記録の自動削除"],
-      "status": "todo",
-      "pr": null,
+      "status": "done",
+      "pr": 43,
       "blockedReason": null
     },
     {
