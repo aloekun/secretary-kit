@@ -124,9 +124,9 @@
         "スマホなど別の端末からの接続",
         "Web フレームワークの追加"
       ],
-      "status": "in_progress",
+      "status": "blocked",
       "pr": 46,
-      "blockedReason": null
+      "blockedReason": "実装が 254 行になり、PR の上限 200 行を超えたため止めた。項目の分け方を所有者に決めてほしい（PR #46 の「提案」）"
     },
     {
       "id": "W-008",
