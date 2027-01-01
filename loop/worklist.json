@@ -207,9 +207,9 @@
         "売り場の分類、買う時期の予測",
         "本物の claude を使う試験（所有者が PC で行う）"
       ],
-      "status": "todo",
-      "pr": null,
-      "blockedReason": null
+      "status": "blocked",
+      "pr": 47,
+      "blockedReason": "確かめ方を全部満たすと変更が約 260 行になり、上限の 200 行を超える。項目の分け方は PR の提案に書いた"
     }
   ]
 }
