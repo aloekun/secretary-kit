@@ -10,6 +10,13 @@ export const secretaryConfigSchema = z.strictObject({
     tone: z.string().min(1),
   }),
   model: z.string().min(1),
+  /** 決まった時刻に動く機能が使うローカル LLM（Ollama）。省略すると既定の接続先を使う */
+  ollama: z
+    .strictObject({
+      baseUrl: z.url().default("http://127.0.0.1:11434"),
+      model: z.string().min(1),
+    })
+    .optional(),
 });
 
 export type SecretaryConfig = z.infer<typeof secretaryConfigSchema>;
